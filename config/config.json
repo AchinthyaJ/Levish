@@ -1,10 +1,12 @@
 {
   "theme": {
     "accent": "#fb923c",
-    "opacity": 0.85,
+    "opacity": 0.34,
     "radius": 28,
     "font_family": "JetBrains Mono",
-    "preset": "Tokyo Night"
+    "preset": "Tokyo Night",
+    "surface_style": "liquid",
+    "border": 0.22
   },
   "bar": {
     "height": 33,
@@ -20,7 +22,7 @@
     "side_margin": 0,
     "radius": 11,
     "position": "top",
-    "border": 0,
+    "border": 0.18,
     "gap": 0,
     "mode": "unified"
   },
@@ -30,7 +32,7 @@
     "auto_hide": true,
     "margin": 20,
     "monitor": "",
-    "opacity": 0.76
+    "opacity": 0.3
   },
   "launcher": {
     "default_view": "grid",
@@ -41,7 +43,7 @@
     "path": "/home/achinthyaj/Pictures/Wallpaper/launcherbackground.png"
   },
   "nightlight": {
-    "enabled": false,
+    "enabled": true,
     "temperature": 5000
   },
   "lock": {

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../common/Theme.js" as Theme
+import "../../common" as C
 import "../../common" as Pal
 
 Rectangle {

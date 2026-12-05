@@ -17,10 +17,12 @@ PanelWindow {
     required property var store
     required property var themeStore
 
-    signal perfHovered(bool v)
+    // Clicking the performance island toggles its panel (hover only highlights it).
+    signal perfClicked()
     signal statusClicked()
     signal powerClicked()
     signal settingsClicked()
+    signal workspaceAction()
     // A tray app was clicked and has a menu: shell.qml opens the styled menu under the icon.
     signal trayMenuRequested(var item, real x)
 
@@ -58,6 +60,7 @@ PanelWindow {
     Process { id: delProc }
 
     function switchWorkspace(wid) {
+        bar.workspaceAction()
         bar.pendingDeleteWs = -1
         wsProc.running = false
         // Hyprland 0.57 reads dispatchers as Lua: the legacy "workspace N" form is rejected.
@@ -158,8 +161,9 @@ PanelWindow {
         color: bar.islands ? "transparent" : (bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass)
         radius: bar.islands ? 0 : (bar.themeStore ? bar.themeStore.barRadius : 0)
         // Outline is off by default (bar.border = 0), so the bar stays a plain glass surface.
-        border.width: bar.themeStore && bar.themeStore.barBorder > 0 ? 1 : 0
-        border.color: Qt.rgba(1, 1, 1, bar.themeStore ? bar.themeStore.barBorder : 0)
+        // In Liquid Glass mode, use the clean hairline glass edge.
+        border.width: (Pal.Palette.liquidGlass || (bar.themeStore && bar.themeStore.barBorder > 0)) ? 1 : 0
+        border.color: Pal.Palette.liquidGlass ? Pal.Palette.glassEdge : Qt.rgba(1, 1, 1, bar.themeStore ? bar.themeStore.barBorder : 0)
 
         Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
 
@@ -173,12 +177,18 @@ PanelWindow {
         // ── Island capsules (drawn only in islands mode) ───────────────
         // Each capsule takes the geometry of the zone it backs, so layout changes follow. Zero size
         // when hidden, so its input region disappears with it.
+        readonly property color capsuleEdge: Pal.Palette.liquidGlass
+            ? Pal.Palette.glassEdge
+            : Qt.rgba(1, 1, 1, bar.themeStore ? bar.themeStore.barBorder : 0)
+        readonly property int capsuleBorderW: (Pal.Palette.liquidGlass || (bar.themeStore && bar.themeStore.barBorder > 0)) ? 1 : 0
+
         Rectangle {
             id: capPerf
             readonly property bool on: bar.islands && perfZone.visible
             x: rowL.x + perfZone.x - bar.islandPad; y: 4
             width: on ? perfZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
             id: capWork
@@ -186,6 +196,7 @@ PanelWindow {
             x: rowL.x + workspaceZone.x - bar.islandPad; y: 4
             width: on ? workspaceZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
             id: capTitle
@@ -193,6 +204,7 @@ PanelWindow {
             x: rowL.x + titleZone.x - bar.islandPad; y: 4
             width: on ? titleZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
             id: capClock
@@ -200,6 +212,7 @@ PanelWindow {
             x: rowL.x + clockZone.x - bar.islandPad; y: 4
             width: on ? clockZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
             id: capStatus
@@ -207,6 +220,7 @@ PanelWindow {
             x: rowL.x + rightGroup.x + statusZone.x - bar.islandPad; y: 4
             width: on ? statusZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
             id: capTray
@@ -214,6 +228,7 @@ PanelWindow {
             x: rowL.x + rightGroup.x + trayZone.x - bar.islandPad; y: 4
             width: on ? trayZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
             radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
 
         // ── Five-Zone Content Layout ────────────────────────────────
@@ -247,81 +262,86 @@ PanelWindow {
 
                     // CPU Indicator
                     Row {
-                        spacing: 5
+                        spacing: 6
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "cpu"
+                            hierarchical: true
                             tint: bar.themeStore ? bar.themeStore.accentColor : Theme.cpu
-                            width: 15; height: 15
+                            width: 17; height: 17
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: Math.round(bar.store.metrics.cpu_percent) + "%"
                             color: Pal.Palette.text
-                            font.pixelSize: Theme.fs(12)
+                            font.pixelSize: Theme.fs(14)
                             font.family: "JetBrains Mono"
-                            font.weight: Font.Medium
+                            font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     // RAM Indicator
                     Row {
-                        spacing: 5
+                        spacing: 6
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "ram"
+                            hierarchical: true
                             tint: bar.themeStore ? bar.themeStore.accentColor : Theme.memory
-                            width: 15; height: 15
+                            width: 17; height: 17
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: Math.round(bar.store.metrics.ram_percent) + "%"
                             color: Pal.Palette.text
-                            font.pixelSize: Theme.fs(12)
+                            font.pixelSize: Theme.fs(14)
                             font.family: "JetBrains Mono"
-                            font.weight: Font.Medium
+                            font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     // GPU Indicator (if available)
                     Row {
-                        spacing: 5
+                        spacing: 6
                         visible: (bar.themeStore ? bar.themeStore.showGpu : true) && bar.store.metrics.gpu_percent !== null && bar.store.metrics.gpu_percent !== undefined
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "gpu"
+                            hierarchical: true
                             tint: bar.themeStore ? bar.themeStore.accentColor : Theme.gpu
-                            width: 15; height: 15
+                            width: 17; height: 17
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: Math.round(bar.store.metrics.gpu_percent || 0) + "%"
                             color: Pal.Palette.text
-                            font.pixelSize: Theme.fs(12)
+                            font.pixelSize: Theme.fs(14)
                             font.family: "JetBrains Mono"
-                            font.weight: Font.Medium
+                            font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
 
                     // CPU Temperature (if available)
                     Row {
-                        spacing: 4
+                        spacing: 5
                         visible: (bar.themeStore ? bar.themeStore.showTemp : true) && bar.store.metrics.cpu_temp !== null && bar.store.metrics.cpu_temp !== undefined
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "thermo"
+                            hierarchical: true
                             tint: Pal.Palette.muted
-                            width: 14; height: 14
+                            width: 16; height: 16
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: Math.round(bar.store.metrics.cpu_temp || 0) + "°"
                             color: Pal.Palette.muted
-                            font.pixelSize: Theme.fs(12)
+                            font.pixelSize: Theme.fs(14)
                             font.family: "JetBrains Mono"
+                            font.weight: Font.Medium
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -332,8 +352,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: bar.perfHovered(true)
-                    onExited: bar.perfHovered(false)
+                    onClicked: bar.perfClicked()
                 }
             }
 
@@ -551,8 +570,9 @@ PanelWindow {
 
                         // Wi-Fi
                         C.Icon {
-                            width: 15; height: 15
+                            width: 16; height: 16
                             kind: bar.store.network.connected ? "wifi" : "wifiOff"
+                            hierarchical: true
                             tint: bar.store.network.connected ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent) : Pal.Palette.muted
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -565,6 +585,7 @@ PanelWindow {
                             C.Icon {
                                 width: 15; height: 15
                                 kind: bar.store.audio.muted ? "mute" : (bar.store.audio.volume > 33 ? "volume" : "volLow")
+                                hierarchical: true
                                 tint: bar.store.audio.muted ? Pal.Palette.muted : Pal.Palette.text
                                 anchors.verticalCenter: parent.verticalCenter
                             }
@@ -677,7 +698,7 @@ PanelWindow {
                     radius: 16
                     anchors.verticalCenter: parent.verticalCenter
                     color: setMA.containsMouse || bar.settingsOpen
-                           ? (bar.themeStore ? Qt.rgba(0.2, 0.4, 0.5, 0.45) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.2))
+                           ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.22)
                            : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
                     border.color: setMA.containsMouse || bar.settingsOpen
                                   ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent)
@@ -691,7 +712,7 @@ PanelWindow {
                     C.Icon {
                         anchors.centerIn: parent
                         width: 18; height: 18
-                        kind: "gear"
+                        kind: "sliders"
                         tint: setMA.containsMouse || bar.settingsOpen
                               ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent)
                               : "#ffffff"

@@ -12,6 +12,7 @@ Flickable {
     property string keywords: "bar height clock 24 hour 12 seconds date gpu temperature workspace dots width radius"
     readonly property var resetPaths: ["bar.height", "bar.clock_format", "bar.show_date", "bar.show_seconds",
         "bar.show_gpu", "bar.show_temp", "bar.ws_width", "bar.ws_height", "bar.ws_radius",
+        "workspaces.overlay_on_switch", "workspaces.overlay_timeout_ms",
         "bar.show_perf", "bar.show_workspaces", "bar.show_window_title", "bar.show_clock", "bar.show_status", "bar.show_tray",
         "bar.position", "bar.gap", "bar.side_margin", "bar.radius", "bar.border", "palette.bar",
         "bar.mode", "bar.island_radius", "bar.island_gap"]
@@ -195,6 +196,19 @@ Flickable {
                 SettingsSlider { from: 3; to: 12; step: 1; suffix: " px"; accent: page.accent
                     value: page.themeStore.workspaceRadius
                     onCommitted: (v) => page.themeStore.set("bar.ws_radius", v) }
+            }
+            SettingsRow {
+                label: "Show overlay on any switch"
+                hint: "Also opens the workspace overlay when switching via Super+1–9 or default Hyprland binds (Super+Scroll via levish-ipc.sh always shows it)."
+                SettingsToggle { accent: page.accent; checked: page.themeStore.workspaceOverlayOnSwitch
+                    onToggled: (v) => page.themeStore.set("workspaces.overlay_on_switch", v) }
+            }
+            SettingsRow {
+                label: "Overlay auto-hide delay"
+                hint: "0 ms keeps the cards open until you release Super (or click / press Escape)."
+                SettingsSlider { from: 0; to: 3000; step: 50; suffix: " ms"; accent: page.accent
+                    value: page.themeStore.workspaceOverlayTimeout
+                    onCommitted: (v) => page.themeStore.set("workspaces.overlay_timeout_ms", v) }
             }
         }
     }

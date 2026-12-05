@@ -138,7 +138,7 @@ PanelWindow {
                         spacing: 4
                         RowLayout {
                             spacing: 6
-                            C.Icon { kind: "down"; tint: Pal.Palette.accent; width: 14; height: 14 }
+                            C.Icon { kind: "network"; tint: Pal.Palette.accent; width: 14; height: 14 }
                             Text { text: "Network"; color: Pal.Palette.accent; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         }
                         NetGraph {

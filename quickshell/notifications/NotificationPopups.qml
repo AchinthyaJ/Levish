@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
+import "../common" as C
 import "../common/Theme.js" as Theme
 import "../common" as Pal
 
@@ -93,7 +94,7 @@ PanelWindow {
                         Rectangle {
                             width: 20; height: 20; radius: 10
                             color: closeMa.containsMouse ? Pal.Palette.surfaceHover : "transparent"
-                            Text { anchors.centerIn: parent; text: "×"; color: Pal.Palette.textSecondary; font.pixelSize: Theme.fs(14) }
+                            C.Icon { anchors.centerIn: parent; width: 11; height: 11; kind: "close"; tint: Pal.Palette.textSecondary }
                             MouseArea {
                                 id: closeMa
                                 anchors.fill: parent

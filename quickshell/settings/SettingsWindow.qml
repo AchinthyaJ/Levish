@@ -2,6 +2,7 @@
 // Window decorations and placement come from Hyprland. Every control writes through the
 // ThemeStore config service, so the shell reacts to each change.
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
@@ -47,22 +48,22 @@ FloatingWindow {
 
     readonly property var pageList: [
         { id: "overview",   title: "Overview",               icon: "grid" },
-        { id: "appearance", title: "Appearance",             icon: "sun" },
-        { id: "topbar",     title: "Top Bar",                icon: "up" },
-        { id: "dock",       title: "Dock",                   icon: "down" },
+        { id: "appearance", title: "Appearance",             icon: "palette" },
+        { id: "topbar",     title: "Top Bar",                icon: "topbar" },
+        { id: "dock",       title: "Dock",                   icon: "dock" },
         { id: "launcher",   title: "Application Launcher",   icon: "apps" },
         { id: "wallpaper",  title: "Wallpaper",              icon: "image" },
-        { id: "notifications", title: "Notifications",       icon: "note" },
-        { id: "osd",        title: "On-Screen Display",      icon: "sun" },
-        { id: "clipboard",  title: "Clipboard",              icon: "note" },
-        { id: "keyboard",   title: "Keyboard & Shortcuts",   icon: "gear" },
-        { id: "displays",   title: "Displays",               icon: "grid" },
-        { id: "sound",      title: "Sound",                  icon: "sun" },
-        { id: "network",    title: "Network",                icon: "grid" },
-        { id: "bluetooth",  title: "Bluetooth",              icon: "grid" },
+        { id: "notifications", title: "Notifications",       icon: "bell" },
+        { id: "osd",        title: "On-Screen Display",      icon: "sliders" },
+        { id: "clipboard",  title: "Clipboard",              icon: "clipboard" },
+        { id: "keyboard",   title: "Keyboard & Shortcuts",   icon: "keyboard" },
+        { id: "displays",   title: "Displays",               icon: "display" },
+        { id: "sound",      title: "Sound",                  icon: "volume" },
+        { id: "network",    title: "Network",                icon: "wifi" },
+        { id: "bluetooth",  title: "Bluetooth",              icon: "bluetooth" },
         { id: "session",    title: "Night Light & Caffeine", icon: "moon" },
         { id: "lock",       title: "Lock & Idle",            icon: "lock" },
-        { id: "about",      title: "About Levish",           icon: "note" }
+        { id: "about",      title: "About Levish",           icon: "info" }
     ]
 
     function pageItem(id) {
@@ -175,6 +176,35 @@ FloatingWindow {
         Keys.onReturnPressed: win.openNav()
         Keys.onEnterPressed: win.openNav()
 
+        // Blurred wallpaper backdrop when Liquid Glass is active, giving Settings a frosted glass window feel.
+        Item {
+            anchors.fill: parent
+            visible: Pal.Palette.liquidGlass
+            clip: true
+
+            Image {
+                anchors.fill: parent
+                source: win.themeStore.wallpaperPath
+                    ? (win.themeStore.wallpaperPath.startsWith("/") ? "file://" + win.themeStore.wallpaperPath : win.themeStore.wallpaperPath)
+                    : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+            }
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.72
+                blurMax: 48
+                autoPaddingEnabled: false
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: Pal.Palette.liquidGlass
+            color: Qt.rgba(Pal.Palette.window.r, Pal.Palette.window.g, Pal.Palette.window.b, 0.56)
+        }
+
         RowLayout {
             anchors.fill: parent
             spacing: 0
@@ -183,7 +213,9 @@ FloatingWindow {
             Rectangle {
                 Layout.preferredWidth: win.sidebarWidth
                 Layout.fillHeight: true
-                color: Pal.Palette.sidebar
+                color: Pal.Palette.liquidGlass
+                    ? Qt.rgba(Pal.Palette.sidebar.r, Pal.Palette.sidebar.g, Pal.Palette.sidebar.b, 0.42)
+                    : Pal.Palette.sidebar
 
                 Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.Palette.surfaceEdge }
 

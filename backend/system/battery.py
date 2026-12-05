@@ -1,4 +1,4 @@
-"""Battery monitor reading /sys/class/power_supply/BAT0."""
+"""Battery monitor reading /sys/class/power_supply/BAT0 with instant udev events."""
 import asyncio
 import json
 import logging
@@ -43,12 +43,15 @@ def _battery_icon(percent: int, charging: bool) -> str:
 class BatteryMonitor:
     """Reads battery state from sysfs and writes /tmp/levish/battery.json."""
 
-    def __init__(self, event_bus=None, interval: float = 30.0) -> None:
+    def __init__(self, event_bus=None, interval: float = 5.0) -> None:
         self._bus = event_bus
         self._interval = interval
         self._running = False
         self._task: Optional[asyncio.Task] = None
+        self._udev_task: Optional[asyncio.Task] = None
+        self._udev_proc: Optional[asyncio.subprocess.Process] = None
         self._has_battery: Optional[bool] = None
+        self._last_written: Optional[Dict[str, Any]] = None
         try:
             self._state: Dict[str, Any] = self._read_battery()
         except Exception:
@@ -60,16 +63,23 @@ class BatteryMonitor:
         if not self._has_battery:
             logger.info("BatteryMonitor: no battery found at %s", BAT_PATH)
         self._task = asyncio.create_task(self._loop())
+        self._udev_task = asyncio.create_task(self._udev_loop())
         logger.info("BatteryMonitor started")
 
     async def stop(self) -> None:
         self._running = False
-        if self._task:
-            self._task.cancel()
+        if self._udev_proc and self._udev_proc.returncode is None:
             try:
-                await self._task
-            except asyncio.CancelledError:
+                self._udev_proc.terminate()
+            except ProcessLookupError:
                 pass
+        for t in (self._task, self._udev_task):
+            if t:
+                t.cancel()
+                try:
+                    await t
+                except asyncio.CancelledError:
+                    pass
         logger.info("BatteryMonitor stopped")
 
     def get_state(self) -> Dict[str, Any]:
@@ -85,13 +95,52 @@ class BatteryMonitor:
                 logger.error("BatteryMonitor poll error: %s", exc)
             await asyncio.sleep(self._interval)
 
+    async def _udev_loop(self) -> None:
+        """Listen for kernel power_supply udev events so AC plug/unplug updates immediately."""
+        while self._running:
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    "udevadm",
+                    "monitor",
+                    "--udev",
+                    "--subsystem-match=power_supply",
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.DEVNULL,
+                )
+                self._udev_proc = proc
+                assert proc.stdout is not None
+                while self._running:
+                    line = await proc.stdout.readline()
+                    if not line:
+                        break
+                    text = line.decode(errors="replace")
+                    if "power_supply" not in text:
+                        continue
+                    await asyncio.sleep(0.05)
+                    await self._collect()
+                    # Follow-up read once ACPI settles BAT0/status after AC/online flips.
+                    await asyncio.sleep(0.35)
+                    await self._collect()
+                await proc.wait()
+            except FileNotFoundError:
+                logger.debug("udevadm not found; relying on polling interval")
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.debug("BatteryMonitor udev loop error: %s", exc)
+            await asyncio.sleep(2.0)
+
     async def _collect(self) -> None:
         loop = asyncio.get_event_loop()
         state = await loop.run_in_executor(None, self._read_battery)
         self._state = state
+        if state == self._last_written:
+            return
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         try:
             BATTERY_FILE.write_text(json.dumps(state, indent=2))
+            self._last_written = dict(state)
         except OSError as exc:
             logger.error("Failed to write battery.json: %s", exc)
         if self._bus:
@@ -117,14 +166,13 @@ class BatteryMonitor:
         status = _read_sysfs(BAT_PATH / "status") or "Unknown"
         # status values: Charging, Discharging, Full, Not charging, Unknown
 
-        # Check AC adapter
+        # Check AC adapter: AC/online updates immediately on plug/unplug.
         ac_online_str = _read_sysfs(AC_PATH / "online")
         if ac_online_str is not None:
             ac_online = ac_online_str == "1"
+            charging = ac_online and status != "Not charging"
         else:
-            ac_online = status in ("Charging", "Full")
-
-        charging = status in ("Charging", "Full") or (ac_online and status != "Discharging")
+            charging = status in ("Charging", "Full")
 
         # Some systems expose energy_full/energy_now instead of capacity
         if percent_str is None:

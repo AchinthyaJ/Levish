@@ -14,8 +14,8 @@ Flickable {
     property string pageId: ""
     ScrollBar.vertical: PageScrollBar { accent: page.themeStore.accentColor }
     property string wallMsg: ""
-    property string keywords: "appearance accent colour color theme opacity glass dock transparency hex corner radius rounded"
-    readonly property var resetPaths: ["theme.accent", "theme.opacity", "dock.opacity", "theme.radius", "theme.border", "theme.font_scale", "theme.font_family", "ui.reduced_motion",
+    property string keywords: "appearance accent colour color theme opacity glass liquid dock transparency hex corner radius rounded"
+    readonly property var resetPaths: ["theme.accent", "theme.surface_style", "theme.opacity", "dock.opacity", "theme.radius", "theme.border", "theme.font_scale", "theme.font_family", "ui.reduced_motion",
         "palette.window", "palette.sidebar", "palette.bar", "palette.dock", "palette.text", "palette.text_secondary", "palette.muted", "palette.ink", "palette.icon_tile", "palette.ok", "palette.warning", "palette.danger", "palette.card", "palette.card_edge"]
     readonly property color accent: themeStore.accentColor
     readonly property var swatches: [
@@ -34,6 +34,34 @@ Flickable {
         x: 24; y: 20
         width: page.width - 48
         spacing: 14
+
+        SettingsCard {
+            title: "Theme"
+            SettingsRow {
+                label: "Shell theme"
+                hint: "Classic uses solid cards and frosted surfaces. Liquid Glass turns panels, cards, and Settings into clear glass that works with any colours below."
+                SettingsChoice {
+                    accent: page.accent
+                    options: [{ value: "classic", label: "Classic" }, { value: "liquid", label: "Liquid Glass" }]
+                    current: page.themeStore.surfaceStyle
+                    onPicked: (v) => {
+                        if (v === "liquid") {
+                            const pairs = [["theme.surface_style", "liquid"]]
+                            if (page.themeStore.glassOpacity > 0.55) pairs.push(["theme.opacity", 0.36])
+                            if (page.themeStore.dockOpacity > 0.55) pairs.push(["dock.opacity", 0.32])
+                            if (page.themeStore.barBorder === 0) pairs.push(["bar.border", 0.18])
+                            if (page.themeStore.borderStrength < 0.2) pairs.push(["theme.border", 0.22])
+                            page.themeStore.setMany(pairs)
+                        } else {
+                            const pairs = [["theme.surface_style", "classic"]]
+                            if (page.themeStore.glassOpacity < 0.55) pairs.push(["theme.opacity", 0.85])
+                            if (page.themeStore.dockOpacity < 0.55) pairs.push(["dock.opacity", 0.76])
+                            page.themeStore.setMany(pairs)
+                        }
+                    }
+                }
+            }
+        }
 
         SettingsCard {
             title: "Colour palette"
@@ -252,13 +280,13 @@ Flickable {
             SettingsRow {
                 label: "Bar and island opacity"
                 hint: "How much wallpaper shows through the top bar."
-                SettingsSlider { from: 30; to: 100; step: 1; suffix: "%"; accent: page.accent
+                SettingsSlider { from: 15; to: 100; step: 1; suffix: "%"; accent: page.accent
                     value: page.themeStore.glassOpacity * 100
                     onCommitted: (v) => page.themeStore.set("theme.opacity", v / 100) }
             }
             SettingsRow {
                 label: "Dock opacity"
-                SettingsSlider { from: 30; to: 100; step: 1; suffix: "%"; accent: page.accent
+                SettingsSlider { from: 15; to: 100; step: 1; suffix: "%"; accent: page.accent
                     value: page.themeStore.dockOpacity * 100
                     onCommitted: (v) => page.themeStore.set("dock.opacity", v / 100) }
             }

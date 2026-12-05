@@ -22,9 +22,9 @@ Rectangle {
 
     readonly property string iconKind: {
         const c = conditionStr.toLowerCase()
-        if (c.indexOf("rain") >= 0 || c.indexOf("drizzle") >= 0 || c.indexOf("shower") >= 0) return "down"
-        if (c.indexOf("cloud") >= 0 || c.indexOf("overcast") >= 0) return "moon"
-        if (c.indexOf("snow") >= 0 || c.indexOf("ice") >= 0) return "thermo"
+        if (c.indexOf("rain") >= 0 || c.indexOf("drizzle") >= 0 || c.indexOf("shower") >= 0) return "rain"
+        if (c.indexOf("cloud") >= 0 || c.indexOf("overcast") >= 0) return "cloud"
+        if (c.indexOf("snow") >= 0 || c.indexOf("ice") >= 0) return "snow"
         if (c.indexOf("thunder") >= 0 || c.indexOf("storm") >= 0) return "bolt"
         return "sun"
     }

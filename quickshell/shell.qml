@@ -21,6 +21,7 @@ import "hypr"
 import "session"
 import "lock"
 import "audio"
+import "workspaces"
 
 ShellRoot {
     id: root
@@ -42,6 +43,42 @@ ShellRoot {
     property bool launcherOpen: false
     property bool powerOpen: false
     property bool settingsOpen: false
+    property bool workspaceOverlayOpen: false
+    property bool workspaceOverlayAutoHide: false
+    property int workspaceOverlayPulse: 0
+    property double _suppressAutoOverlayUntil: 0
+
+    function suppressAutoOverlay(ms) {
+        const until = Date.now() + (ms || 500)
+        if (until > root._suppressAutoOverlayUntil) root._suppressAutoOverlayUntil = until
+    }
+
+    function stepWorkspace(delta) {
+        const raw = Hyprland.workspaces && Hyprland.workspaces.values !== undefined
+            ? Hyprland.workspaces.values : (Hyprland.workspaces || [])
+        const list = []
+        for (let i = 0; i < raw.length; i++) {
+            const id = Number(raw[i].id)
+            if (id > 0) list.push(raw[i])
+        }
+        list.sort((a, b) => Number(a.id) - Number(b.id))
+
+        root.launcherOpen = false
+        root.ccOpen = false
+        root.powerOpen = false
+        root.workspaceOverlayAutoHide = true
+        root.workspaceOverlayOpen = true
+        root.workspaceOverlayPulse++
+
+        if (list.length > 1) {
+            let cur = 0
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].focused) { cur = i; break }
+            }
+            const next = (cur + delta + list.length) % list.length
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(list[next].id) + " })")
+        }
+    }
 
     Connections {
         target: dockModel
@@ -73,7 +110,27 @@ ShellRoot {
     IpcHandler {
         target: "levish"
 
-        function toggleLauncher() { root.launcherOpen = !root.launcherOpen }
+        function toggleLauncher() {
+            root.workspaceOverlayOpen = false
+            root.launcherOpen = !root.launcherOpen
+        }
+        function toggleWorkspaceOverlay() {
+            root.launcherOpen = false
+            root.ccOpen = false
+            root.powerOpen = false
+            root.workspaceOverlayAutoHide = false
+            root.workspaceOverlayOpen = !root.workspaceOverlayOpen
+        }
+        function openWorkspaceOverlay() {
+            root.launcherOpen = false
+            root.ccOpen = false
+            root.powerOpen = false
+            root.workspaceOverlayAutoHide = false
+            root.workspaceOverlayOpen = true
+        }
+        function closeWorkspaceOverlay() { root.workspaceOverlayOpen = false }
+        function workspaceNext() { root.stepWorkspace(1) }
+        function workspacePrev() { root.stepWorkspace(-1) }
         function toggleControlCenter() {
             root.powerOpen = false
             root.settingsOpen = false
@@ -139,29 +196,28 @@ ShellRoot {
         onCloseRequested: root.settingsOpen = false
     }
 
-    // ── Performance panel hover logic ────────────────────────────────
-    property bool overIsland: false
-    property bool overPanel: false
-
-    Timer {
-        id: closeGrace
-        interval: 260
-        onTriggered: if (!root.overIsland && !root.overPanel) root.panelState = false
-    }
+    // ── Performance panel: opened and closed by clicking the island ──
+    // It stays open until the island is clicked again or another window takes focus.
     property bool panelState: false
-    onOverIslandChanged: { if (overIsland) { closeGrace.stop(); panelState = true } else closeGrace.restart() }
-    onOverPanelChanged:  { if (overPanel)  { closeGrace.stop(); panelState = true } else closeGrace.restart() }
 
     // ── Control Center & Power Menu toggles ───────────────────────────
     property bool ccOpen: false
 
-    // Close control center and power menu on window focus change
+    // Close control center and power menu on window focus change, and optionally show
+    // the workspace overlay when Hyprland switches workspaces.
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if ((root.ccOpen || root.powerOpen) && (event.name === "activewindow" || event.name === "activewindowv2")) {
+            if ((root.ccOpen || root.powerOpen || root.panelState) && (event.name === "activewindow" || event.name === "activewindowv2")) {
                 root.ccOpen = false
                 root.powerOpen = false
+                root.panelState = false
+            }
+            if ((event.name === "workspace" || event.name === "workspacev2") && root.themeStoreObj.workspaceOverlayOnSwitch) {
+                if (Date.now() < root._suppressAutoOverlayUntil) return
+                if (!root.workspaceOverlayOpen) root.workspaceOverlayAutoHide = true
+                root.workspaceOverlayOpen = true
+                root.workspaceOverlayPulse++
             }
         }
     }
@@ -226,7 +282,12 @@ ShellRoot {
                 store: root.store
                 onTrayMenuRequested: (item, x) => trayMenu.openFor(item, x)
                 themeStore: root.themeStoreObj
-                onPerfHovered: (v) => root.overIsland = v
+                onPerfClicked: {
+                    root.ccOpen = false
+                    root.powerOpen = false
+                    root.settingsOpen = false
+                    root.panelState = !root.panelState
+                }
                 onStatusClicked: {
                     root.powerOpen = false
                     root.settingsOpen = false
@@ -242,6 +303,7 @@ ShellRoot {
                     root.powerOpen = false
                     root.settingsOpen = !root.settingsOpen
                 }
+                onWorkspaceAction: root.suppressAutoOverlay(500)
                 perfOpen: root.panelState
                 statusOpen: root.ccOpen
                 powerOpen: root.powerOpen
@@ -256,7 +318,6 @@ ShellRoot {
                 floating: bar.islands
                 barHeight: bar.implicitHeight   // islands fill the window, so this is their bottom edge
                 open: root.panelState
-                onHoveredChanged: root.overPanel = hovered
             }
 
             ControlCenter {
@@ -284,6 +345,23 @@ ShellRoot {
                 open: root.powerOpen
                 onCloseRequested: root.powerOpen = false
                 onActionTriggered: (act) => root.sendAction(act)
+            }
+
+            WorkspaceOverlay {
+                screen: monitor.modelData
+                dockState: root.dockState
+                themeStore: root.themeStoreObj
+                autoHideMode: root.workspaceOverlayAutoHide
+                autoHideMs: root.themeStoreObj.workspaceOverlayTimeout
+                pulse: root.workspaceOverlayPulse
+                open: root.workspaceOverlayOpen && (
+                    Hyprland.focusedMonitor
+                    ? Hyprland.focusedMonitor.name === monitor.modelData.name
+                    : monitor.modelData === Quickshell.screens[0]
+                )
+                onWorkspaceStepped: (delta) => root.stepWorkspace(delta)
+                onWorkspacePicked: root.suppressAutoOverlay(500)
+                onCloseRequested: root.workspaceOverlayOpen = false
             }
         }
     }

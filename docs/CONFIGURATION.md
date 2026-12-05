@@ -41,7 +41,8 @@ Types: `bool`, `int`, `real` (decimal), `enum`, `string`, `color` (a `#rrggbb` h
 | Key | Type | Default | Range / choices |
 |---|---|---|---|
 | `theme.accent` | color | `"#c8f7ef"` |  |
-| `theme.opacity` | real | `0.85` | 0.3–1.0 |
+| `theme.surface_style` | enum | `"classic"` | classic / liquid |
+| `theme.opacity` | real | `0.85` | 0.15–1.0 |
 | `theme.radius` | int | `22` | 4–28 |
 | `theme.font_family` | string | `"JetBrains Mono"` | max 64 chars |
 
@@ -49,7 +50,7 @@ Types: `bool`, `int`, `real` (decimal), `enum`, `string`, `color` (a `#rrggbb` h
 
 | Key | Type | Default | Range / choices |
 |---|---|---|---|
-| `dock.opacity` | real | `0.76` | 0.3–1.0 |
+| `dock.opacity` | real | `0.76` | 0.15–1.0 |
 | `dock.enabled` | bool | `true` |  |
 | `dock.icon_size` | int | `48` | 24–96 |
 | `dock.auto_hide` | bool | `false` |  |
@@ -69,6 +70,8 @@ Types: `bool`, `int`, `real` (decimal), `enum`, `string`, `color` (a `#rrggbb` h
 | `bar.ws_width` | int | `40` | 20–64 |
 | `bar.ws_height` | int | `14` | 8–24 |
 | `bar.ws_radius` | int | `7` | 3–12 |
+| `workspaces.overlay_on_switch` | bool | `true` |  |
+| `workspaces.overlay_timeout_ms` | int | `0` | 0–3000 |
 
 ### `launcher`
 

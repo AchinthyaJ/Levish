@@ -73,3 +73,12 @@ test("the dark presets keep light text on a dark background", () => {
     assert.ok(luminance(p["palette.text"]) > 0.6, name + " text should be light")
   }
 })
+
+test("theme.surface_style accepts classic and liquid and presets do not override it", () => {
+  assert.equal(coerce(schema["theme.surface_style"], "classic"), "classic")
+  assert.equal(coerce(schema["theme.surface_style"], "liquid"), "liquid")
+  assert.equal(coerce(schema["theme.surface_style"], "invalid"), undefined)
+  for (const [name, values] of Object.entries(presets)) {
+    assert.equal("theme.surface_style" in values, false, name + " preset should not override theme.surface_style")
+  }
+})

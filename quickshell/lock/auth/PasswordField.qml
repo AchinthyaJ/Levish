@@ -137,7 +137,7 @@ Rectangle {
                 anchors.centerIn: parent
                 width: Math.round(16 * root.screenScale)
                 height: Math.round(16 * root.screenScale)
-                kind: root.showPassword ? "check" : "moon"
+                kind: root.showPassword ? "eyeOff" : "eye"
                 tint: eyeMA.containsMouse ? root.accent : "#8ca0b8"
             }
 
@@ -161,12 +161,12 @@ Rectangle {
 
             Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
 
-            Text {
+            C.Icon {
                 anchors.centerIn: parent
-                text: "➔"
-                color: (root.pam && root.pam.buffer.length > 0) ? "#0e141a" : "#72889e"
-                font.pixelSize: Math.round(13 * root.screenScale)
-                font.weight: Font.Bold
+                width: Math.round(14 * root.screenScale)
+                height: Math.round(14 * root.screenScale)
+                kind: "arrowRight"
+                tint: (root.pam && root.pam.buffer.length > 0) ? "#0e141a" : "#72889e"
             }
 
             MouseArea {

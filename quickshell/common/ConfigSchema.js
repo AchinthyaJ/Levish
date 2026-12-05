@@ -8,10 +8,11 @@ var CONFIG_VERSION = 1
 
 var schema = {
     "theme.accent":         { prop: "accentColor",          kind: "color", def: "#c8f7ef" },
-    "theme.opacity":        { prop: "glassOpacity",         kind: "real",  def: 0.85, min: 0.3, max: 1.0 },
+    "theme.surface_style":  { prop: "surfaceStyle",         kind: "enum",  def: "classic", choices: ["classic", "liquid"] },
+    "theme.opacity":        { prop: "glassOpacity",         kind: "real",  def: 0.85, min: 0.15, max: 1.0 },
     "theme.radius":         { prop: "cornerRadius",         kind: "int",   def: 22, min: 4, max: 28 },
     "theme.font_family":    { prop: "fontFamily",           kind: "string",def: "JetBrains Mono", max: 64 },
-    "dock.opacity":         { prop: "dockOpacity",          kind: "real",  def: 0.76, min: 0.3, max: 1.0 },
+    "dock.opacity":         { prop: "dockOpacity",          kind: "real",  def: 0.76, min: 0.15, max: 1.0 },
 
     "bar.height":           { prop: "barHeight",            kind: "int",   def: 34, min: 28, max: 60 },
     "bar.clock_format":     { prop: "clockFormat",          kind: "enum",  def: "HH:mm", choices: ["HH:mm", "hh:mm AP"] },
@@ -22,6 +23,8 @@ var schema = {
     "bar.ws_width":         { prop: "workspaceFocusedWidth", kind: "int",  def: 40, min: 20, max: 64 },
     "bar.ws_height":        { prop: "workspaceHeight",      kind: "int",   def: 14, min: 8, max: 24 },
     "bar.ws_radius":        { prop: "workspaceRadius",      kind: "int",   def: 7, min: 3, max: 12 },
+    "workspaces.overlay_on_switch":   { prop: "workspaceOverlayOnSwitch", kind: "bool", def: true },
+    "workspaces.overlay_timeout_ms":  { prop: "workspaceOverlayTimeout",  kind: "int",  def: 0, min: 0, max: 3000 },
 
     "dock.enabled":         { prop: "dockEnabled",          kind: "bool",  def: true },
     "dock.icon_size":       { prop: "dockIconSize",         kind: "int",   def: 48, min: 24, max: 96 },

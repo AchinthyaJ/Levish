@@ -30,30 +30,58 @@ Item {
     }
 
     // Night light: hyprsunset as a background process.
+    // Debounced and serialized so rapid config loads (enabled + temperature together)
+    // never spawn overlapping hyprsunset processes fighting over hyprland_ctm_control_v1.
     Process {
         id: nightProc
         stderr: StdioCollector { id: nightErr }
         onExited: (code) => {
-            // Our own stop (restart or turning off) is expected and must not be reported as a failure.
-            if (svc._stoppingNight) { svc._stoppingNight = false; return }
+            if (svc._stoppingNight) {
+                svc._stoppingNight = false
+                if (svc._pendingNightApply) {
+                    svc._pendingNightApply = false
+                    nightDebounce.restart()
+                }
+                return
+            }
             if (!svc.themeStore.nightlightEnabled) { svc.nightStatus = "off"; return }
             if (code !== 0) { svc.nightStatus = "unavailable"; console.warn("night light: " + nightErr.text) }
         }
     }
     property bool _stoppingNight: false
+    property bool _pendingNightApply: false
 
-    // Starts, restarts or stops night light to match the saved setting.
-    function applyNightLight() {
-        if (nightProc.running) { svc._stoppingNight = true; nightProc.running = false }
-        if (!svc.themeStore.nightlightEnabled) { svc.nightStatus = "off"; return }
+    Timer {
+        id: nightDebounce
+        interval: 80
+        onTriggered: svc._syncNightLight()
+    }
+
+    function _syncNightLight() {
+        if (!svc.themeStore || svc.themeStore.status === "loading") return
+        if (nightProc.running) {
+            svc._stoppingNight = true
+            svc._pendingNightApply = true
+            nightProc.running = false
+            return
+        }
+        if (!svc.themeStore.nightlightEnabled) {
+            svc.nightStatus = "off"
+            return
+        }
         nightProc.command = ["hyprsunset", "-t", String(svc.themeStore.nightlightTemp)]
         nightProc.running = true
         svc.nightStatus = "on"
     }
 
+    function applyNightLight() {
+        nightDebounce.restart()
+    }
+
     Component.onCompleted: applyNightLight()
     Connections {
         target: svc.themeStore
+        function onStatusChanged() { svc.applyNightLight() }
         function onNightlightEnabledChanged() { svc.applyNightLight() }
         function onNightlightTempChanged() { svc.applyNightLight() }
     }

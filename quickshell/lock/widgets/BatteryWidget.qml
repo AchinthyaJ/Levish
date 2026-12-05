@@ -38,7 +38,7 @@ Rectangle {
         C.Icon {
             Layout.preferredWidth: Math.round(14 * root.screenScale)
             Layout.preferredHeight: Math.round(14 * root.screenScale)
-            kind: root.charging ? "bolt" : "thermo"
+            kind: root.charging ? "bolt" : "battery"
             tint: root.statusColor
         }
 

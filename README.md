@@ -160,6 +160,10 @@ hl.bind("SUPER + SHIFT + P",     lv("togglePerformance"))
 hl.bind("SUPER + B",             lv("toggleDock"))
 hl.bind("SUPER + Escape",        lv("togglePowerMenu"))
 hl.bind("SUPER + SHIFT + S",     lv("toggleSettings"))
+hl.bind("SUPER + Tab",           lv("toggleWorkspaceOverlay"))
+hl.bind("SUPER + mouse_down",    lv("workspaceNext"))
+hl.bind("SUPER + mouse_up",      lv("workspacePrev"))
+hl.bind("SUPER + Super_L",       lv("closeWorkspaceOverlay"), { flags = "r" })
 hl.bind("XF86MonBrightnessUp",   lv("brightnessUp"))
 hl.bind("XF86MonBrightnessDown", lv("brightnessDown"))
 
@@ -176,6 +180,10 @@ bind = SUPER SHIFT, P, exec, /path/to/Levish/scripts/levish-ipc.sh togglePerform
 bind = SUPER, B, exec, /path/to/Levish/scripts/levish-ipc.sh toggleDock
 bind = SUPER, ESCAPE, exec, /path/to/Levish/scripts/levish-ipc.sh togglePowerMenu
 bind = SUPER SHIFT, S, exec, /path/to/Levish/scripts/levish-ipc.sh toggleSettings
+bind = SUPER, TAB, exec, /path/to/Levish/scripts/levish-ipc.sh toggleWorkspaceOverlay
+bind = SUPER, mouse_down, exec, /path/to/Levish/scripts/levish-ipc.sh workspaceNext
+bind = SUPER, mouse_up, exec, /path/to/Levish/scripts/levish-ipc.sh workspacePrev
+bindr = SUPER, Super_L, exec, /path/to/Levish/scripts/levish-ipc.sh closeWorkspaceOverlay
 bind = , XF86MonBrightnessUp, exec, /path/to/Levish/scripts/levish-ipc.sh brightnessUp
 bind = , XF86MonBrightnessDown, exec, /path/to/Levish/scripts/levish-ipc.sh brightnessDown
 windowrulev2 = float, title:^Levish Settings$
@@ -189,6 +197,8 @@ windowrulev2 = center, title:^Levish Settings$
 | `togglePerformance` | Opens or closes the performance panel |
 | `togglePowerMenu` | Opens or closes the power menu |
 | `toggleSettings` | Opens or closes Levish Settings |
+| `toggleWorkspaceOverlay` | Opens or closes the workspace overview overlay |
+| `workspaceNext` / `workspacePrev` | Switches to the next or previous workspace and shows the workspace overlay |
 | `toggleDock` | Shows or hides the dock (saved to the config) |
 | `brightnessUp` / `brightnessDown` | Raises or lowers the display brightness by 5 % |
 | `lock` / `unlock` / `isLocked` | Locks the screen, unlocks it (where possible), or reports the lock state |

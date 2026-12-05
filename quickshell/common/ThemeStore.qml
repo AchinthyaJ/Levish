@@ -54,6 +54,7 @@ Item {
     // ── Live values. Defaults are the Levish Aqua identity. ─────────────────
     // Plain default: Palette reads this value, so it must not read the palette back.
     property string accentColor: Theme.accent
+    property string surfaceStyle: "classic"
     property real glassOpacity: 0.85
     property real dockOpacity: 0.76
     property int cornerRadius: 22
@@ -75,6 +76,8 @@ Item {
     property int workspaceFocusedWidth: 40
     property int workspaceHeight: 14
     property int workspaceRadius: 7
+    property bool workspaceOverlayOnSwitch: true
+    property int workspaceOverlayTimeout: 0
 
     property bool dockEnabled: true
     property int dockIconSize: 48
@@ -305,11 +308,16 @@ Item {
         return { ok: true, applied: pairs.length - rejectedWrites.length, rejected: r.rejected, error: "" }
     }
 
-    // Applies a named palette preset (every key it lists). Returns false for an unknown name.
+    // Applies a named palette preset. When the Liquid Glass theme is active, keep the user's
+    // translucent glass opacities intact while updating all palette colours.
     function applyPreset(name) {
         const p = Schema.presets[name]
         if (!p) return false
-        setMany(Object.keys(p).map(k => [k, p[k]]))
+        const skipOpacity = store.surfaceStyle === "liquid"
+        const pairs = Object.keys(p)
+            .filter(k => !(skipOpacity && (k === "theme.opacity" || k === "dock.opacity")))
+            .map(k => [k, p[k]])
+        setMany(pairs)
         return true
     }
     readonly property var presetNames: Object.keys(Schema.presets)

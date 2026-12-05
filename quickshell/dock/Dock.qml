@@ -11,6 +11,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../common/Theme.js" as Theme
+import "../common" as C
 import "../common" as Pal
 
 PanelWindow {

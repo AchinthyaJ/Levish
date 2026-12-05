@@ -36,7 +36,7 @@ test("numeric values are clamped to their bounds", () => {
   assert.equal(api.coerce(entry("bar.height"), 999), 60)
   assert.equal(api.coerce(entry("bar.height"), 40.6), 41)
   assert.equal(api.coerce(entry("theme.opacity"), 2), 1.0)
-  assert.equal(api.coerce(entry("theme.opacity"), -1), 0.3)
+  assert.equal(api.coerce(entry("theme.opacity"), -1), 0.15)
 })
 
 test("numeric strings are accepted, booleans and non-numbers are rejected", () => {
