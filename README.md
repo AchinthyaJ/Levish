@@ -10,7 +10,8 @@ Version **1.0.0**. See [CHANGELOG.md](CHANGELOG.md) for what is in this release.
 
 | Area | What you get |
 |---|---|
-| **Top bar** | Floating islands: system performance (CPU, memory, GPU, temperature), workspaces, active window title, clock with optional date and seconds, and status indicators for network, Bluetooth, audio, brightness and battery. System tray icons with menus drawn in the Levish style. |
+| **Top bar** | Floating islands: system performance (CPU, memory, GPU, temperature), workspace dots with real-window & title drag-to-workspace, centered Live Bar, clock with optional date and seconds, and status indicators for network, Bluetooth, audio, brightness and battery. System tray icons with menus drawn in the Levish style. |
+| **Live Bar** | Centered morphing pill & expandable overlay anchored to the focused app: per-app PipeWire volume capsule slider, MPRIS media player with seek bar and marquee title, per-app usage timer & Pomodoro ring, natural-language per-app reminders (`in 20 min stretch`, `on return`) with sound + shaking bell, and inline notification action buttons. |
 | **Performance panel** | CPU, memory, GPU, storage, and network upload and download, with a network graph. Opens from the bar or with a keybind. |
 | **Control center** | Wi-Fi (scan, connect), Bluetooth (power, devices, pair and connect), volume and mute, brightness, power profiles, media controls, and Lock, Sleep and Restart. |
 | **Power menu** | Lock, Suspend, Restart, Shutdown, Logout. |
@@ -33,6 +34,10 @@ Everything is configurable in Settings, and the settings are stored in one file 
 **Top bar**
 
 ![Top bar](screenshots/top-bar.png)
+
+**Live Bar**
+
+![Live Bar](screenshots/live-bar.png)
 
 **Dock**
 
@@ -205,6 +210,7 @@ windowrulev2 = center, title:^Levish Settings$
 |---|---|
 | `toggleLauncher` | Opens or closes the application launcher |
 | `toggleControlCenter` | Opens or closes the control center |
+| `toggleIsland` | Opens or closes the Live Bar overlay |
 | `togglePerformance` | Opens or closes the performance panel |
 | `togglePowerMenu` | Opens or closes the power menu |
 | `toggleSettings` | Opens or closes Levish Settings |

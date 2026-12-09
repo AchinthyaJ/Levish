@@ -188,6 +188,19 @@ ShellRoot {
             root.ccOpen = !root.ccOpen
         }
         function togglePerformance() { root.panelState = !root.panelState }
+        function toggleIsland() {
+            root.ccOpen = false
+            root.powerOpen = false
+            root.settingsOpen = false
+            root.panelState = false
+            if (root.islandOpen) {
+                root.islandOpen = false
+            } else {
+                const s0 = Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
+                root.islandScreenName = s0 || ""
+                root.islandOpen = true
+            }
+        }
         function togglePowerMenu() {
             root.ccOpen = false
             root.settingsOpen = false
