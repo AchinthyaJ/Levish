@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import subprocess
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -24,6 +25,7 @@ class SystemMetrics:
         self._task: Optional[asyncio.Task] = None
         self._state: Dict[str, Any] = {}
         # Seed previous network counters
+        self._last_net_ts = time.monotonic()
         try:
             net = psutil.net_io_counters()
             self._prev_bytes_sent = net.bytes_sent
@@ -188,13 +190,16 @@ class SystemMetrics:
 
     def _get_net_speed(self):
         try:
+            now = time.monotonic()
+            dt = max(0.1, now - self._last_net_ts)
+            self._last_net_ts = now
             net = psutil.net_io_counters()
             sent_delta = max(net.bytes_sent - self._prev_bytes_sent, 0)
             recv_delta = max(net.bytes_recv - self._prev_bytes_recv, 0)
             self._prev_bytes_sent = net.bytes_sent
             self._prev_bytes_recv = net.bytes_recv
-            up_mbps = round(sent_delta / (1024**2) / self._interval, 3)
-            down_mbps = round(recv_delta / (1024**2) / self._interval, 3)
+            up_mbps = round(sent_delta / (1024**2) / dt, 3)
+            down_mbps = round(recv_delta / (1024**2) / dt, 3)
             return up_mbps, down_mbps
         except Exception:
             return 0.0, 0.0

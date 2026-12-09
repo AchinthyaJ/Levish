@@ -260,28 +260,77 @@ Canvas {
             seg(21, 10, 21, 14)
         } else if (kind === "bluetooth") {
             // Symmetric 45-degree Bluetooth rune crossing cleanly at (12, 12)
-            ctx.beginPath()
-            ctx.moveTo(7.5, 7.5)
-            ctx.lineTo(16.5, 16.5)
-            ctx.lineTo(12, 21)
-            ctx.lineTo(12, 3)
-            ctx.lineTo(16.5, 7.5)
-            ctx.lineTo(7.5, 16.5)
-            ctx.stroke()
+            const lw = ctx.lineWidth
+            if (hierarchical) {
+                ctx.lineWidth = Math.max(lw, 2.05)
+                secondary(() => {
+                    seg(7.4, 7.6, 12, 12)
+                    seg(7.4, 16.4, 12, 12)
+                })
+                ctx.beginPath()
+                ctx.moveTo(12, 12)
+                ctx.lineTo(16.6, 16.4)
+                ctx.lineTo(12, 21)
+                ctx.lineTo(12, 3)
+                ctx.lineTo(16.6, 7.6)
+                ctx.lineTo(12, 12)
+                ctx.stroke()
+                ctx.lineWidth = lw
+            } else {
+                ctx.beginPath()
+                ctx.moveTo(7.5, 7.5)
+                ctx.lineTo(16.5, 16.5)
+                ctx.lineTo(12, 21)
+                ctx.lineTo(12, 3)
+                ctx.lineTo(16.5, 7.5)
+                ctx.lineTo(7.5, 16.5)
+                ctx.stroke()
+            }
         } else if (kind === "sun") {
-            ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.stroke()
-            for (let i = 0; i < 8; i++) {
-                const a = i * Math.PI / 4
-                seg(12 + Math.cos(a) * 7.2, 12 + Math.sin(a) * 7.2, 12 + Math.cos(a) * 9.6, 12 + Math.sin(a) * 9.6)
+            if (hierarchical) {
+                ctx.beginPath(); ctx.arc(12, 12, 4.6, 0, Math.PI * 2); ctx.fill()
+                secondary(() => {
+                    const lw = ctx.lineWidth; ctx.lineWidth = Math.max(lw, 2.15)
+                    for (let i = 0; i < 8; i++) {
+                        const a = i * Math.PI / 4
+                        seg(12 + Math.cos(a) * 7.4, 12 + Math.sin(a) * 7.4, 12 + Math.cos(a) * 10.0, 12 + Math.sin(a) * 10.0)
+                    }
+                    ctx.lineWidth = lw
+                })
+            } else {
+                ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI * 2); ctx.stroke()
+                for (let i = 0; i < 8; i++) {
+                    const a = i * Math.PI / 4
+                    seg(12 + Math.cos(a) * 7.2, 12 + Math.sin(a) * 7.2, 12 + Math.cos(a) * 9.6, 12 + Math.sin(a) * 9.6)
+                }
             }
         } else if (kind === "lock") {
-            rrect(4.8, 10.6, 14.4, 10.2, 2.8); ctx.stroke()
-            ctx.beginPath()
-            ctx.moveTo(8.3, 10.6); ctx.lineTo(8.3, 7.6)
-            ctx.arc(12, 7.6, 3.7, Math.PI, 2 * Math.PI)
-            ctx.lineTo(15.7, 10.6)
-            ctx.stroke()
-            dot(12, 15.6, 1.2)
+            if (hierarchical) {
+                secondary(() => {
+                    const lw = ctx.lineWidth; ctx.lineWidth = Math.max(lw, 2.1)
+                    ctx.beginPath()
+                    ctx.moveTo(8.1, 10.4); ctx.lineTo(8.1, 7.5)
+                    ctx.arc(12, 7.5, 3.9, Math.PI, 2 * Math.PI)
+                    ctx.lineTo(15.9, 10.4)
+                    ctx.stroke()
+                    ctx.lineWidth = lw
+                })
+                rrect(4.6, 10.2, 14.8, 10.8, 3.2); ctx.fill()
+                ctx.save()
+                ctx.globalCompositeOperation = "destination-out"
+                dot(12, 14.9, 1.45)
+                ctx.lineWidth = 1.6
+                seg(12, 15.6, 12, 17.8)
+                ctx.restore()
+            } else {
+                rrect(4.8, 10.6, 14.4, 10.2, 2.8); ctx.stroke()
+                ctx.beginPath()
+                ctx.moveTo(8.3, 10.6); ctx.lineTo(8.3, 7.6)
+                ctx.arc(12, 7.6, 3.7, Math.PI, 2 * Math.PI)
+                ctx.lineTo(15.7, 10.6)
+                ctx.stroke()
+                dot(12, 15.6, 1.2)
+            }
         } else if (kind === "moon") {
             const px = 12 + 8.2 * Math.cos(0.68), py = 12 + 8.2 * Math.sin(0.68)
             const ir = Math.hypot(px - 17.2, py - 12), ia = Math.atan2(py - 12, px - 17.2)
@@ -289,14 +338,19 @@ Canvas {
             ctx.arc(12, 12, 8.2, 0.68, 2 * Math.PI - 0.68, false)
             ctx.arc(17.2, 12, ir, -ia, ia - 2 * Math.PI, true)
             ctx.closePath()
-            ctx.stroke()
+            if (hierarchical) ctx.fill()
+            else ctx.stroke()
         } else if (kind === "power") {
+            const lw = ctx.lineWidth
+            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.2)
             ctx.beginPath()
-            ctx.arc(12, 12.6, 7.8, -Math.PI / 2 + 0.52, -Math.PI / 2 - 0.52 + 2 * Math.PI, false)
+            ctx.arc(12, 12.6, 7.8, -Math.PI / 2 + 0.54, -Math.PI / 2 - 0.54 + 2 * Math.PI, false)
             ctx.stroke()
-            seg(12, 3, 12, 11.4)
+            secondary(() => seg(12, 3, 12, 11.4))
+            ctx.lineWidth = lw
         } else if (kind === "restart" || kind === "refresh") {
-            const r = 7.6
+            const r = 7.6, lw = ctx.lineWidth
+            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.15)
             ctx.beginPath()
             ctx.arc(12, 12, r, -Math.PI * 0.42, Math.PI * 1.25, false)
             ctx.stroke()
@@ -304,6 +358,7 @@ Canvas {
             const tx = 12 + Math.cos(tipAng) * r
             const ty = 12 + Math.sin(tipAng) * r
             chevronTip(tx, ty, tipAng - Math.PI * 0.5 + 0.25, 4.0)
+            ctx.lineWidth = lw
         } else if (kind === "gear") {
             const teeth = 8, rOut = 9.7, rIn = 7.1
             ctx.beginPath()
@@ -381,7 +436,8 @@ Canvas {
         } else if (kind === "close") {
             seg(6.2, 6.2, 17.8, 17.8); seg(17.8, 6.2, 6.2, 17.8)
         } else if (kind === "note") {
-            ctx.beginPath(); ctx.arc(8.2, 17.2, 2.8, 0, Math.PI * 2); ctx.stroke()
+            ctx.beginPath(); ctx.arc(8.2, 17.2, 2.8, 0, Math.PI * 2)
+            if (hierarchical) ctx.fill(); else ctx.stroke()
             ctx.beginPath()
             ctx.moveTo(11, 17.2); ctx.lineTo(11, 5.2); ctx.lineTo(18.2, 7.2); ctx.lineTo(18.2, 10.2)
             ctx.stroke()

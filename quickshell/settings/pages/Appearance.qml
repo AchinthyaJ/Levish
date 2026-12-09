@@ -47,10 +47,10 @@ Flickable {
                     onPicked: (v) => {
                         if (v === "liquid") {
                             const pairs = [["theme.surface_style", "liquid"]]
-                            if (page.themeStore.glassOpacity > 0.55) pairs.push(["theme.opacity", 0.36])
-                            if (page.themeStore.dockOpacity > 0.55) pairs.push(["dock.opacity", 0.32])
-                            if (page.themeStore.barBorder === 0) pairs.push(["bar.border", 0.18])
-                            if (page.themeStore.borderStrength < 0.2) pairs.push(["theme.border", 0.22])
+                            if (page.themeStore.glassOpacity > 0.30) pairs.push(["theme.opacity", 0.15])
+                            if (page.themeStore.dockOpacity > 0.30) pairs.push(["dock.opacity", 0.15])
+                            if (page.themeStore.barBorder === 0) pairs.push(["bar.border", 0.12])
+                            if (page.themeStore.borderStrength > 0.18) pairs.push(["theme.border", 0.12])
                             page.themeStore.setMany(pairs)
                         } else {
                             const pairs = [["theme.surface_style", "classic"]]

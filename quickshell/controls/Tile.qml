@@ -57,8 +57,9 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
                 C.Icon {
                     anchors.centerIn: parent
-                    width: 15; height: 15
+                    width: 16; height: 16
                     kind: tile.kind
+                    hierarchical: true
                     tint: tile.checked ? Theme.solidPanel : Pal.Palette.text
                 }
                 // Pulse while the radio is switching.

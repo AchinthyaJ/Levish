@@ -20,9 +20,9 @@ echo "[levish] ━━━ Starting Levish ━━━"
 mkdir -p /tmp/levish
 
 # ── Start backend ─────────────────────────────────────────────
-python3 "$BACKEND" > "$LOG_BACK" 2>&1 &
-BACKEND_PID=$!
-disown "$BACKEND_PID" 2>/dev/null || true
+setsid -f python3 "$BACKEND" </dev/null > "$LOG_BACK" 2>&1
+sleep 0.2
+BACKEND_PID="$(cat /tmp/levish/levish.pid 2>/dev/null || pgrep -n -f "$BACKEND" || echo "?")"
 echo "[levish] Backend started (PID $BACKEND_PID) — log: $LOG_BACK"
 
 # ── Start Quickshell UI (bar + panels) ────────────────────────

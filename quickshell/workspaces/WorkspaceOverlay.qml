@@ -298,7 +298,9 @@ PanelWindow {
 
                 color: {
                     const g = Pal.Palette.glass
-                    const a = isFocused ? Math.min(1.0, g.a + 0.14) : Math.min(1.0, g.a + 0.06)
+                    const a = Pal.Palette.liquidGlass
+                        ? (isFocused ? Math.min(1.0, g.a + 0.05) : g.a)
+                        : (isFocused ? Math.min(1.0, g.a + 0.14) : Math.min(1.0, g.a + 0.06))
                     return Qt.rgba(g.r, g.g, g.b, a)
                 }
                 border.width: isFocused ? 2 : 1

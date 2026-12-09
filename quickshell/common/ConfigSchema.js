@@ -88,6 +88,7 @@ var schema = {
     "bar.show_perf":        { prop: "showPerf",              kind: "bool",  def: true },
     "bar.show_workspaces":  { prop: "showWorkspaces",        kind: "bool",  def: true },
     "bar.show_window_title":{ prop: "showWindowTitle",       kind: "bool",  def: true },
+    "bar.island_enabled":   { prop: "islandEnabled",         kind: "bool",  def: true },
     "bar.show_clock":       { prop: "showClock",             kind: "bool",  def: true },
     "bar.show_status":      { prop: "showStatus",            kind: "bool",  def: true },
     "bar.show_tray":        { prop: "showTray",              kind: "bool",  def: true },

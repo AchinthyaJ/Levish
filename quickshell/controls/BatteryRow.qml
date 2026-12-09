@@ -12,7 +12,7 @@ RowLayout {
     Layout.fillWidth: true
 
     B.BatteryIcon {
-        Layout.preferredWidth: 28; Layout.preferredHeight: 18
+        Layout.preferredWidth: 30; Layout.preferredHeight: 18
         level: row.battery.percent
         charging: row.battery.charging
     }

@@ -69,6 +69,7 @@ Item {
     property bool showPerf: true
     property bool showWorkspaces: true
     property bool showWindowTitle: true
+    property bool islandEnabled: true
     property bool showClock: true
     property bool showStatus: true
     property bool showTray: true

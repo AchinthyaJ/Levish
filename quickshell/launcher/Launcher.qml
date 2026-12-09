@@ -24,7 +24,7 @@ PanelWindow {
     visible: open
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: 0
-    color: "#22000000"
+    color: Pal.Palette.liquidGlass ? "#0a000000" : "#22000000"
     WlrLayershell.namespace: "levish-launcher"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

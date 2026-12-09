@@ -21,6 +21,10 @@ Item {
     readonly property int historyLimit: 100
     readonly property alias server: server
     readonly property int liveCount: tracker.count
+    property var isAppSnoozedFn: null
+    property var shouldHandleInIslandFn: null
+
+    signal notificationReceived(var notification)
 
     function setDoNotDisturb(on) { svc.doNotDisturb = !!on }
 
@@ -51,13 +55,24 @@ Item {
         imageSupported: false
 
         onNotification: (n) => {
-            const suppressed = svc.doNotDisturb || !svc.themeStore.notificationsEnabled
+            const appKey = n.appName || n.desktopEntry || ""
+            const snoozed = svc.isAppSnoozedFn ? !!svc.isAppSnoozedFn(appKey) : false
+            const suppressed = svc.doNotDisturb || !svc.themeStore.notificationsEnabled || snoozed
             if (suppressed) {
-                svc._record(n, "suppressed", svc.doNotDisturb ? "do not disturb" : "notifications off")
+                const reason = snoozed ? "app snoozed" : (svc.doNotDisturb ? "do not disturb" : "notifications off")
+                svc._record(n, "suppressed", reason)
                 n.tracked = false
                 return
             }
+            const handledByIsland = svc.shouldHandleInIslandFn ? !!svc.shouldHandleInIslandFn(n) : false
+            if (handledByIsland) {
+                svc._record(n, "shown", "dynamic-island")
+                n.tracked = false
+                svc.notificationReceived(n)
+                return
+            }
             n.tracked = true
+            svc.notificationReceived(n)
         }
     }
 

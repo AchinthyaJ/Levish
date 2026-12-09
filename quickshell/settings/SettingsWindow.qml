@@ -2,7 +2,6 @@
 // Window decorations and placement come from Hyprland. Every control writes through the
 // ThemeStore config service, so the shell reacts to each change.
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
@@ -30,7 +29,7 @@ FloatingWindow {
     implicitWidth: 980
     implicitHeight: 660
     minimumSize: Qt.size(640, 520)
-    color: Pal.Palette.window
+    color: Pal.Palette.liquidGlass ? "transparent" : Pal.Palette.window
 
     // Below this width the sidebar collapses to an icon rail, so pages keep room for their controls.
     readonly property bool compact: width < 820
@@ -168,42 +167,15 @@ FloatingWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Pal.Palette.window
+        color: Pal.Palette.liquidGlass
+            ? Qt.rgba(Pal.Palette.window.r, Pal.Palette.window.g, Pal.Palette.window.b, 0.16)
+            : Pal.Palette.window
         focus: win.open
         Keys.onEscapePressed: win.closeRequested()
         Keys.onUpPressed: win.moveNav(-1)
         Keys.onDownPressed: win.moveNav(1)
         Keys.onReturnPressed: win.openNav()
         Keys.onEnterPressed: win.openNav()
-
-        // Blurred wallpaper backdrop when Liquid Glass is active, giving Settings a frosted glass window feel.
-        Item {
-            anchors.fill: parent
-            visible: Pal.Palette.liquidGlass
-            clip: true
-
-            Image {
-                anchors.fill: parent
-                source: win.themeStore.wallpaperPath
-                    ? (win.themeStore.wallpaperPath.startsWith("/") ? "file://" + win.themeStore.wallpaperPath : win.themeStore.wallpaperPath)
-                    : ""
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-            }
-            layer.enabled: visible
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 0.72
-                blurMax: 48
-                autoPaddingEnabled: false
-            }
-        }
-        Rectangle {
-            anchors.fill: parent
-            visible: Pal.Palette.liquidGlass
-            color: Qt.rgba(Pal.Palette.window.r, Pal.Palette.window.g, Pal.Palette.window.b, 0.56)
-        }
 
         RowLayout {
             anchors.fill: parent
@@ -214,7 +186,7 @@ FloatingWindow {
                 Layout.preferredWidth: win.sidebarWidth
                 Layout.fillHeight: true
                 color: Pal.Palette.liquidGlass
-                    ? Qt.rgba(Pal.Palette.sidebar.r, Pal.Palette.sidebar.g, Pal.Palette.sidebar.b, 0.42)
+                    ? Qt.rgba(Pal.Palette.sidebar.r, Pal.Palette.sidebar.g, Pal.Palette.sidebar.b, 0.12)
                     : Pal.Palette.sidebar
 
                 Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.Palette.surfaceEdge }

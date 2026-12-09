@@ -19,7 +19,7 @@ PanelWindow {
     readonly property bool top: corner.indexOf("top") === 0
     readonly property bool leftSide: corner.indexOf("left") >= 0
 
-    visible: themeStore.notificationsEnabled && service.liveCount > 0
+    visible: !themeStore.islandEnabled && themeStore.notificationsEnabled && service.liveCount > 0
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.namespace: "levish-notifications"

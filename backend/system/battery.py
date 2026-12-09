@@ -21,23 +21,13 @@ def _read_sysfs(path: Path) -> Optional[str]:
 
 
 def _battery_icon(percent: int, charging: bool) -> str:
-    if charging:
-        suffix = "-charging"
+    suffix = "-charging" if charging else ""
+    clamped = max(0, min(100, int(percent)))
+    if clamped <= 0:
+        tier = 0
     else:
-        suffix = ""
-
-    if percent >= 90:
-        base = "battery-full"
-    elif percent >= 50:
-        base = "battery-good"
-    elif percent >= 20:
-        base = "battery-low"
-    elif percent >= 5:
-        base = "battery-caution"
-    else:
-        base = "battery-empty"
-
-    return base + suffix
+        tier = min(10, (clamped + 9) // 10) * 10
+    return f"battery-{tier:03d}{suffix}"
 
 
 class BatteryMonitor:

@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../common" as Pal
 
 Scope {
     id: root
@@ -23,7 +24,9 @@ Scope {
     readonly property int spacing: themeStore.dockSpacing
     readonly property real zoom: themeStore.dockZoom
     readonly property real shadow: themeStore.dockShadow
-    readonly property color edgeColor: Qt.rgba(1, 1, 1, themeStore.borderStrength)
+    readonly property color edgeColor: Pal.Palette.liquidGlass
+        ? Pal.Palette.dockEdge
+        : Qt.rgba(1, 1, 1, themeStore.borderStrength)
     readonly property bool autoHide: themeStore.dockAutoHide
     readonly property bool enabled: themeStore.dockEnabled
     readonly property int bottomMargin: themeStore.dockMargin

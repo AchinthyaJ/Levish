@@ -1,12 +1,12 @@
 {
   "theme": {
     "accent": "#fb923c",
-    "opacity": 0.34,
+    "opacity": 0.15,
     "radius": 28,
     "font_family": "JetBrains Mono",
     "preset": "Tokyo Night",
     "surface_style": "liquid",
-    "border": 0.22
+    "border": 0.12
   },
   "bar": {
     "height": 33,
@@ -22,7 +22,7 @@
     "side_margin": 0,
     "radius": 11,
     "position": "top",
-    "border": 0.18,
+    "border": 0.12,
     "gap": 0,
     "mode": "unified"
   },
@@ -32,18 +32,18 @@
     "auto_hide": true,
     "margin": 20,
     "monitor": "",
-    "opacity": 0.3
+    "opacity": 0.15
   },
   "launcher": {
-    "default_view": "grid",
+    "default_view": "list",
     "columns": 5
   },
   "metrics_interval": 0.5,
   "wallpaper": {
-    "path": "/home/achinthyaj/Pictures/Wallpaper/launcherbackground.png"
+    "path": "/home/achinthyaj/Pictures/6TZ-5vSnvh_f-wvVbovnntwUsGPaEaaw41AXcP6f15oG7t-GOA5uiNRVF-x2bTclTdlrBea75QN6GJwEUibque2hAU7sVEaM_a2BiSf0jBxfCwxNbCDQj7QWAxY3rd9dddpAuAeEv4NVPRrauWWmi48LLV_myvjNUGKctayaQe0uXqP9ppp-ho-rFSf7YO37.jpeg"
   },
   "nightlight": {
-    "enabled": true,
+    "enabled": false,
     "temperature": 5000
   },
   "lock": {
@@ -64,7 +64,7 @@
   },
   "config_version": 1,
   "settings": {
-    "last_page": "wallpaper"
+    "last_page": "topbar"
   },
   "palette": {
     "window": "#1c1511",

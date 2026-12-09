@@ -22,6 +22,7 @@ import "session"
 import "lock"
 import "audio"
 import "workspaces"
+import "island"
 
 ShellRoot {
     id: root
@@ -30,10 +31,60 @@ ShellRoot {
     AudioService { id: audioService }
     // The colour palette reads its values from this store. Set through the alias import: the bare
     // name does not reach the singleton from this file.
-    Component.onCompleted: Pal.Palette.store = themeStore
+    Component.onCompleted: {
+        Pal.Palette.store = themeStore
+        root.syncLayerBlur()
+    }
     readonly property var themeStoreObj: themeStore
     Data { id: dataStore }
     readonly property var store: dataStore
+    // Explicit handle for the island state, so bars and overlays never resolve the name to their own property.
+    readonly property var islandStateObj: islandState
+
+    // ── Compositor backdrop blur (Hyprland 0.57 Lua layer_rule) ──────────
+    // Lightweight 2-pass Kawase blur with high vibrancy on the shell's glass
+    // surfaces in Liquid Glass mode. Using ignore_alpha = 0.10 keeps fullscreen
+    // click-catcher scrims (like the app menu backdrop) unblurred while blurring
+    // the actual glass cards and panels.
+    Process { id: blurProc }
+    function syncLayerBlur() {
+        if (themeStore.status === "loading") return
+        const on = themeStore.surfaceStyle === "liquid"
+        const blurLayers = [
+            { name: "levish-blur-bar",           ns: "^levish-bar$" },
+            { name: "levish-blur-cc",            ns: "^levish-cc$" },
+            { name: "levish-blur-panel",         ns: "^levish-panel$" },
+            { name: "levish-blur-dock",          ns: "^levish-dock$" },
+            { name: "levish-blur-launcher",      ns: "^levish-launcher$" },
+            { name: "levish-blur-dock-menu",     ns: "^levish-dock-menu$" },
+            { name: "levish-blur-tray-menu",     ns: "^levish-tray-menu$" },
+            { name: "levish-blur-power-menu",    ns: "^levish-power-menu$" },
+            { name: "levish-blur-notifications", ns: "^levish-notifications$" },
+            { name: "levish-blur-osd",           ns: "^levish-osd$" },
+            { name: "levish-blur-island",        ns: "^levish-island$" },
+            { name: "levish-blur-island-notif",   ns: "^levish-island-notif$" }
+        ]
+        const noBlurLayers = [
+            { name: "levish-blur-workspaces",    ns: "^levish-workspaces$" }
+        ]
+        const blurCfg = on
+            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 7, passes = 2, vibrancy = 0.85, vibrancy_darkness = 0.0, contrast = 1.02, brightness = 1.08, noise = 0.0, new_optimizations = true, popups = false } } })'
+            : 'hl.config({ decoration = { blur = { variant = "kawase", size = 7, passes = 4, vibrancy = 0.1696, vibrancy_darkness = 0.0, contrast = 0.8916, brightness = 1.0, noise = 0.0117, popups = false } } })'
+        const rules = blurLayers.map(r => on
+            ? 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = true, ignore_alpha = 0.10 })'
+            : 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
+        ).concat(noBlurLayers.map(r =>
+            'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
+        )).join("; ")
+        blurProc.running = false
+        blurProc.command = ["hyprctl", "eval", blurCfg + "; " + rules]
+        blurProc.running = true
+    }
+    Connections {
+        target: themeStore
+        function onSurfaceStyleChanged() { root.syncLayerBlur() }
+        function onStatusChanged() { if (themeStore.status !== "loading") root.syncLayerBlur() }
+    }
 
     // ── Application dock: one instance, shared by every dock window ──
     DockSettings { id: dockSettings; themeStore: root.themeStoreObj }
@@ -164,13 +215,33 @@ ShellRoot {
     }
 
     // ── Notifications: one server for the session, one popup window ──
-    NotificationService { id: notifications; themeStore: root.themeStoreObj }
+    NotificationService {
+        id: notifications
+        themeStore: root.themeStoreObj
+        isAppSnoozedFn: (appName) => islandState.isAppSnoozed(appName)
+        shouldHandleInIslandFn: (n) => islandState.shouldHandleNotificationInIsland(n)
+    }
 
     // ── Clipboard history (text, in memory, opt-in in Settings) ──
     ClipboardService { id: clipboardHistory; themeStore: root.themeStoreObj }
 
     // Read-only Hyprland queries (keybinds, monitors) for the Keyboard and Displays pages.
     HyprQuery { id: hyprQuery }
+
+    // Drag windows (via Hyprland move-window bind or bar title) onto workspace dots.
+    WindowDragService {
+        id: windowDrag
+        onWorkspaceMoved: root.suppressAutoOverlay(500)
+    }
+
+    // Dynamic Island state, per-app audio, reminders, usage timer, pomodoro, and notifications.
+    IslandState {
+        id: islandState
+        store: root.store
+        themeStore: root.themeStoreObj
+        audioService: audioService
+        notifications: notifications
+    }
 
     // Night light (hyprsunset) and caffeine (idle inhibitor).
     SessionTools { id: sessionTools; themeStore: root.themeStoreObj }
@@ -200,18 +271,21 @@ ShellRoot {
     // It stays open until the island is clicked again or another window takes focus.
     property bool panelState: false
 
-    // ── Control Center & Power Menu toggles ───────────────────────────
+    // ── Control Center, Power Menu & Dynamic Island toggles ───────────
     property bool ccOpen: false
+    property bool islandOpen: false
+    property string islandScreenName: ""
 
-    // Close control center and power menu on window focus change, and optionally show
-    // the workspace overlay when Hyprland switches workspaces.
+    // Close control center, power menu, perf panel and island overlay on window focus change,
+    // and optionally show the workspace overlay when Hyprland switches workspaces.
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if ((root.ccOpen || root.powerOpen || root.panelState) && (event.name === "activewindow" || event.name === "activewindowv2")) {
+            if ((root.ccOpen || root.powerOpen || root.panelState || root.islandOpen) && (event.name === "activewindow" || event.name === "activewindowv2")) {
                 root.ccOpen = false
                 root.powerOpen = false
                 root.panelState = false
+                root.islandOpen = false
             }
             if ((event.name === "workspace" || event.name === "workspacev2") && root.themeStoreObj.workspaceOverlayOnSwitch) {
                 if (Date.now() < root._suppressAutoOverlayUntil) return
@@ -280,34 +354,74 @@ ShellRoot {
                 id: bar
                 screen: monitor.modelData
                 store: root.store
+                dragService: windowDrag
+                islandState: root.islandStateObj
+                notifOpen: monitor.modelData === Quickshell.screens[0] && !!root.islandStateObj && root.islandStateObj.mode === "notification"
                 onTrayMenuRequested: (item, x) => trayMenu.openFor(item, x)
                 themeStore: root.themeStoreObj
                 onPerfClicked: {
                     root.ccOpen = false
                     root.powerOpen = false
                     root.settingsOpen = false
+                    root.islandOpen = false
                     root.panelState = !root.panelState
                 }
                 onStatusClicked: {
                     root.powerOpen = false
                     root.settingsOpen = false
+                    root.islandOpen = false
                     root.ccOpen = !root.ccOpen
                 }
                 onPowerClicked: {
                     root.ccOpen = false
                     root.settingsOpen = false
+                    root.islandOpen = false
                     root.powerOpen = !root.powerOpen
                 }
                 onSettingsClicked: {
                     root.ccOpen = false
                     root.powerOpen = false
+                    root.islandOpen = false
                     root.settingsOpen = !root.settingsOpen
+                }
+                onIslandClicked: {
+                    root.ccOpen = false
+                    root.powerOpen = false
+                    root.settingsOpen = false
+                    root.panelState = false
+                    const sName = monitor.modelData.name || ""
+                    if (root.islandOpen && root.islandScreenName === sName) {
+                        root.islandOpen = false
+                    } else {
+                        root.islandScreenName = sName
+                        root.islandOpen = true
+                    }
                 }
                 onWorkspaceAction: root.suppressAutoOverlay(500)
                 perfOpen: root.panelState
                 statusOpen: root.ccOpen
                 powerOpen: root.powerOpen
                 settingsOpen: root.settingsOpen
+                islandOpen: root.islandOpen && (root.islandScreenName === "" || root.islandScreenName === monitor.modelData.name)
+            }
+
+            IslandOverlay {
+                screen: monitor.modelData
+                store: root.store
+                themeStore: root.themeStoreObj
+                islandState: root.islandStateObj
+                anchorWidth: bar.islandWidth
+                open: root.islandOpen && (root.islandScreenName === "" ? monitor.modelData === Quickshell.screens[0] : root.islandScreenName === monitor.modelData.name)
+                onCloseRequested: root.islandOpen = false
+            }
+
+            // Big notification card under the island (primary screen only).
+            IslandNotifCard {
+                screen: monitor.modelData
+                active: monitor.modelData === Quickshell.screens[0]
+                themeStore: root.themeStoreObj
+                islandState: root.islandStateObj
+                anchorWidth: bar.islandWidth
             }
 
             PerfPanel {

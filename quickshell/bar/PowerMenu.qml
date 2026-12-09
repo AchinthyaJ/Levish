@@ -149,6 +149,7 @@ PanelWindow {
                         C.Icon {
                             width: 16; height: 16
                             kind: modelData.icon
+                            hierarchical: true
                             tint: modelData.hot ? "#f0708a" : (rowItem.isSelected ? Pal.Palette.accent : Pal.Palette.text)
                         }
 

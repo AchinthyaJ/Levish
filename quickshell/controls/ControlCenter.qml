@@ -196,7 +196,7 @@ PanelWindow {
                         color: Pal.Palette.muted; font.pixelSize: Theme.fs(11); font.family: "JetBrains Mono"
                     }
                     B.BatteryIcon {
-                        Layout.preferredWidth: 28; Layout.preferredHeight: 18
+                        Layout.preferredWidth: 30; Layout.preferredHeight: 18
                         level: ccPanel.store.battery.percent
                         charging: ccPanel.store.battery.charging
                     }
@@ -242,7 +242,7 @@ PanelWindow {
                         C.Icon {
                             anchors.centerIn: parent
                             width: 18; height: 18
-                            kind: "note"; tint: Pal.Palette.accent
+                            kind: "note"; hierarchical: true; tint: Pal.Palette.accent
                             visible: !artImg.visible
                         }
                     }
@@ -616,6 +616,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 width: 18; height: 18
                                 kind: modelData.kind
+                                hierarchical: true
                                 tint: modelData.hot ? "#f0708a" : Pal.Palette.text
                             }
                             MouseArea {

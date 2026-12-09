@@ -23,7 +23,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
-        C.Icon { kind: s.kind; tint: s.muted ? Pal.Palette.muted : Pal.Palette.text; width: 16; height: 16 }
+        C.Icon { kind: s.kind; hierarchical: true; tint: s.muted ? Pal.Palette.muted : Pal.Palette.text; width: 16; height: 16 }
         Text { text: s.label; color: Pal.Palette.text; font.pixelSize: Theme.fs(12); font.weight: Font.Medium; Layout.fillWidth: true }
         Text {
             text: s.muted ? "Muted" : Math.round(s.value) + "%"
