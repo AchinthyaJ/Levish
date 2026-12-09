@@ -11,7 +11,7 @@ const src = fs.readFileSync(
 
 const ctx = {}
 vm.runInNewContext(
-  src + ";this.api = { STREAM_OVERRIDES, normalizeKey, friendlyName, classTokens, matchAudioStreams, matchesNotification, formatDuration, formatClock };",
+  src + ";this.api = { STREAM_OVERRIDES, normalizeKey, friendlyName, classTokens, matchAudioStreams, matchesNotification, formatDuration, formatClock, formatMediaTime, parseQuickReminder, mediaMatchesApp };",
   ctx
 )
 const api = ctx.api
@@ -49,4 +49,32 @@ test("duration and clock formatting", () => {
   assert.equal(api.formatDuration(125), "2m 05s")
   assert.equal(api.formatDuration(3665), "1h 01m")
   assert.equal(api.formatClock(125), "02:05")
+  assert.equal(api.formatMediaTime(42), "0:42")
+  assert.equal(api.formatMediaTime(3665), "1:01:05")
+})
+
+test("parseQuickReminder extracts natural-language durations and return phrases", () => {
+  const base = 1_700_000_000_000
+  const r1 = api.parseQuickReminder("in 20 min stretch", base)
+  assert.equal(r1.kind, "timed")
+  assert.equal(r1.text, "stretch")
+  assert.equal(r1.dueAt, base + 20 * 60000)
+
+  const r2 = api.parseQuickReminder("review PR in 1h 30m", base)
+  assert.equal(r2.kind, "timed")
+  assert.equal(r2.text, "review PR")
+  assert.equal(r2.dueAt, base + 90 * 60000)
+
+  const r3 = api.parseQuickReminder("on return check tabs", base)
+  assert.equal(r3.kind, "return")
+  assert.equal(r3.text, "check tabs")
+
+  assert.equal(api.parseQuickReminder("watch a netflix series", base), null)
+})
+
+test("mediaMatchesApp reconciles Brave and Electron player names cleanly", () => {
+  assert.equal(api.mediaMatchesApp("brave-browser", "Brave", "Brave"), true)
+  assert.equal(api.mediaMatchesApp("brave-browser", "Brave", "Chromium"), true)
+  assert.equal(api.mediaMatchesApp("spotify", "Spotify", "Spotify"), true)
+  assert.equal(api.mediaMatchesApp("com.microsoft.VSCode", "VS Code", "Spotify"), false)
 })

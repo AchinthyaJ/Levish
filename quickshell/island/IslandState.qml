@@ -309,6 +309,15 @@ Item {
     // ── 2. Per-App Firing Reminder (highest persistent alert until dismissed) ─
     property var firingReminder: null       // { id, appKey, appName, text }
 
+    Process { id: chimeProc }
+
+    function playReminderSound(soundPath) {
+        const path = soundPath || "/usr/share/sounds/freedesktop/stereo/bell.oga"
+        chimeProc.running = false
+        chimeProc.command = ["pw-play", path]
+        chimeProc.running = true
+    }
+
     function _triggerReminderFire(r) {
         if (!r) return
         svc.firingReminder = {
@@ -317,6 +326,7 @@ Item {
             appName: r.appName || Matcher.friendlyName(r.appKey),
             text: r.text
         }
+        svc.playReminderSound(r.sound || "/usr/share/sounds/freedesktop/stereo/bell.oga")
     }
 
     function dismissFiringReminder(focusWindow) {
@@ -395,6 +405,15 @@ Item {
         return true
     }
 
+    function addQuickReminder(appKey, rawText) {
+        const parsed = Matcher.parseQuickReminder(rawText, Date.now())
+        if (!parsed) return { handled: false, ok: false }
+        const ok = parsed.kind === "return"
+            ? svc.addReturnReminder(appKey, parsed.text)
+            : svc.addTimedReminder(appKey, parsed.text, parsed.dueAt)
+        return { handled: true, ok: ok, parsed: parsed }
+    }
+
     function toggleReminderDone(id) {
         svc.reminders = svc.reminders.map(r => r.id === id ? Object.assign({}, r, { done: !r.done }) : r)
         svc.revision++
@@ -436,18 +455,31 @@ Item {
         return count
     }
 
-    // ── 3. Notifications (4 s in Dynamic Island, with per-app snooze/mute) ──
+    // ── 3. Notifications (4 s / 7 s in Dynamic Island, with actions & per-app snooze/mute) ─
     property bool notifActive: false
+    property bool notifHoverPaused: false
     property string notifApp: ""
     property string notifSummary: ""
     property string notifBody: ""
     property string notifIcon: ""
     property string notifTime: ""
+    property var activeNotifObj: null
+    readonly property var notifActions: (activeNotifObj && activeNotifObj.actions) ? activeNotifObj.actions : []
 
     Timer {
         id: notifTimer
-        interval: 4000
+        interval: (svc.notifActions && svc.notifActions.length > 0) ? 7000 : 4000
+        running: svc.notifActive && !svc.notifHoverPaused
         onTriggered: svc.notifActive = false
+    }
+
+    Connections {
+        target: svc.activeNotifObj
+        function onClosed() {
+            svc.activeNotifObj = null
+            svc.notifActive = false
+            notifTimer.stop()
+        }
     }
 
     function isAppSnoozed(appKeyOrName) {
@@ -500,15 +532,39 @@ Item {
     }
 
     function dismissNotificationBanner() {
+        const obj = svc.activeNotifObj
         svc.notifActive = false
         notifTimer.stop()
+        svc.notifSummary = ""
+        svc.notifBody = ""
+        svc.activeNotifObj = null
+        if (obj) {
+            try { obj.dismiss() } catch (e) {}
+        }
+    }
+
+    function invokeNotificationAction(actionObj) {
+        if (!actionObj) return
+        try { actionObj.invoke() } catch (e) {}
+        const resident = !!(svc.activeNotifObj && svc.activeNotifObj.resident)
+        if (!resident) {
+            svc.notifActive = false
+            notifTimer.stop()
+            svc.notifSummary = ""
+            svc.notifBody = ""
+            svc.activeNotifObj = null
+        }
     }
 
     Connections {
         target: svc.notifications
         function onNotificationReceived(n) {
             if (!svc.shouldHandleNotificationInIsland(n)) return
+            if (svc.activeNotifObj && svc.activeNotifObj !== n) {
+                try { svc.activeNotifObj.expire() } catch (e) {}
+            }
             const appName = String(n.appName || n.desktopEntry || "Notification")
+            svc.activeNotifObj = n
             svc.notifApp = appName
             svc.notifSummary = String(n.summary || n.body || "")
             svc.notifBody = n.summary ? String(n.body || "") : ""
@@ -611,7 +667,8 @@ Item {
                             id: "pomo-" + now,
                             appKey: svc.activeAppKey,
                             appName: svc.activeAppName,
-                            text: "Pomodoro complete! Time for a break."
+                            text: "Pomodoro complete! Time for a break.",
+                            sound: "/usr/share/sounds/freedesktop/stereo/complete.oga"
                         })
                     } else {
                         nextPomos[svc.activeAppKey] = Object.assign({}, pomo, { remainingSec: rem })
@@ -640,6 +697,53 @@ Item {
     }
 
     // ── 5. MPRIS Media (merges D-Bus Mpris.players + /tmp/levish/media.json) ─
+    property bool overlayOpen: false
+    property real mediaPosSec: 0
+    property real mediaLenSec: 0
+    property bool mediaCanSeek: false
+    property real mediaVolFrac: 1.0
+    property bool mediaVolSupported: false
+
+    function _syncMediaTiming() {
+        const p = svc.activePlayer
+        const fb = svc._fallbackMedia
+        if (p && (p.trackTitle || p.isPlaying || p.playbackState === MprisPlaybackState.Playing)) {
+            const len = (p.lengthSupported && p.length > 0) ? Number(p.length) : Number(fb.length || 0)
+            const pos = p.positionSupported ? Math.max(0, Number(p.position || 0)) : Number(fb.position || 0)
+            svc.mediaLenSec = Math.max(0, len)
+            svc.mediaPosSec = len > 0 ? Math.min(len, pos) : pos
+            svc.mediaCanSeek = !!(p.canSeek && len > 0)
+            svc.mediaVolSupported = !!p.volumeSupported
+            if (p.volumeSupported) svc.mediaVolFrac = Math.max(0, Math.min(1, Number(p.volume)))
+        } else {
+            const len = Number(fb.length || 0)
+            svc.mediaLenSec = Math.max(0, len)
+            svc.mediaPosSec = Math.max(0, Number(fb.position || 0))
+            svc.mediaCanSeek = false
+            svc.mediaVolSupported = false
+        }
+    }
+
+    Timer {
+        id: mediaPosTimer
+        interval: 1000
+        repeat: true
+        running: svc.overlayOpen && svc.mediaPlaying
+        onTriggered: svc._syncMediaTiming()
+    }
+
+    Connections {
+        target: svc.activePlayer
+        function onPositionChanged() { svc._syncMediaTiming() }
+        function onLengthChanged() { svc._syncMediaTiming() }
+        function onVolumeChanged() { svc._syncMediaTiming() }
+        function onTrackTitleChanged() { svc._syncMediaTiming() }
+        function onPlaybackStateChanged() { svc._syncMediaTiming() }
+    }
+
+    onActivePlayerChanged: svc._syncMediaTiming()
+    onOverlayOpenChanged: if (svc.overlayOpen) svc._syncMediaTiming()
+
     property var _fileMedia: ({ player: "", playing: false, title: "", artist: "", album: "", art_url: "" })
 
     FileView {
@@ -649,7 +753,10 @@ Item {
         onFileChanged: reload()
         onLoaded: {
             const d = svc._parseJson(text())
-            if (d && typeof d === "object") svc._fileMedia = d
+            if (d && typeof d === "object") {
+                svc._fileMedia = d
+                svc._syncMediaTiming()
+            }
         }
     }
 
@@ -696,13 +803,43 @@ Item {
 
     Process { id: mprisFallbackProc }
 
-    function _runPlayerctl(subcmd) {
+    function _runPlayerctl(subcmd, extraArg) {
         const pName = svc._fallbackMedia && svc._fallbackMedia.player ? String(svc._fallbackMedia.player) : ""
         mprisFallbackProc.running = false
-        mprisFallbackProc.command = pName
-            ? ["playerctl", "--player=" + pName, subcmd]
-            : ["playerctl", subcmd]
+        const args = pName ? ["playerctl", "--player=" + pName, subcmd] : ["playerctl", subcmd]
+        if (extraArg !== undefined && extraArg !== "") args.push(String(extraArg))
+        mprisFallbackProc.command = args
         mprisFallbackProc.running = true
+    }
+
+    function seekMediaFraction(frac) {
+        const len = Number(svc.mediaLenSec || 0)
+        if (!(len > 0)) return
+        const target = Math.max(0, Math.min(len, Number(frac) * len))
+        const cur = Number(svc.mediaPosSec || 0)
+        svc.mediaPosSec = target
+        const p = svc.activePlayer
+        if (p && p.canSeek) {
+            p.seek(target - cur)
+            return
+        }
+        svc._runPlayerctl("position", target.toFixed(1))
+    }
+
+    function setMediaVolume(frac) {
+        const v = Math.max(0, Math.min(1, Number(frac)))
+        const p = svc.activePlayer
+        if (p && p.volumeSupported) {
+            p.volume = v
+            svc.mediaVolFrac = v
+            return
+        }
+        if (svc.hasAppAudio) {
+            for (let i = 0; i < svc.matchingAppStreams.length; i++) {
+                svc.audioService.setVolume(svc.matchingAppStreams[i], v)
+            }
+            svc._saveAppAudio(svc.activeAppKey, v, svc.appAudioMuted)
+        }
     }
 
     function mediaPlayPause() {

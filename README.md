@@ -100,15 +100,26 @@ The official `quickshell` package from the Arch repositories also provides `qs`.
 
 ## Installation
 
-### Option 1: installer (Arch, CachyOS, EndeavourOS, Manjaro)
+### Option 1: one-line install (Arch, CachyOS, EndeavourOS, Manjaro)
 
 ```bash
-git clone <repo-url> Levish
-cd Levish
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/AchinthyaJ/Levish/main/install.sh | bash
 ```
 
-The installer installs the official packages with `pacman` (asking for your password), installs `noctalia-qs` from the AUR with `yay` or `paru` if one is present, makes the scripts executable, and runs the test suite. It does not change your Hyprland configuration. Add the autostart line yourself (see [Start Levish with Hyprland](#start-levish-with-hyprland)).
+Or from a cloned repository:
+
+```bash
+git clone https://github.com/AchinthyaJ/Levish.git && cd Levish && ./install.sh
+```
+
+The installer:
+1. Installs required official packages with `pacman` and `noctalia-qs` from the AUR with `yay` or `paru` (asking for your password).
+2. Installs Levish to `~/.local/share/levish` (preserving any existing `config/*.json` files).
+3. Installs `levish`, `levish-stop`, `levish-reload`, and `levish-ipc` wrappers in `~/.local/bin`.
+4. Wires Hyprland autostart, keybinds, and drag hooks (`~/.config/hypr/config/levish.lua` or `~/.config/hypr/levish.conf`) safely with a `.levish.bak` backup if not already configured (pass `--no-hypr` to skip, or `--in-place` to run directly from your clone).
+5. Runs the Python and JS test suites and starts Levish if you're inside a Hyprland session.
+
+Make sure `~/.local/bin` is on your `PATH` (or run `~/.local/share/levish/scripts/launch.sh`).
 
 ### Option 2: by hand
 

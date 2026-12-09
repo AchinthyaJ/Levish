@@ -56,7 +56,7 @@ Item {
     // because the metadata cannot be read back through Quickshell.
     property var routes: ({})            // stream node id -> output node name ("" = default)
     property string routeError: ""
-    property var _queue: []
+    property var _queue: []              // [{ key: string, cmd: [...] }]
 
     function routeOf(stream) {
         return stream && routes[stream.id] !== undefined ? routes[stream.id] : ""
@@ -65,15 +65,32 @@ Item {
         if (!stream) return
         const target = sink ? sink.name : ""
         const r = Object.assign({}, routes); r[stream.id] = target; routes = r
-        _enqueue(["pw-metadata", "-n", "default", String(stream.id), "target.object", target, "Spa:String"])
+        _enqueue(["pw-metadata", "-n", "default", String(stream.id), "target.object", target, "Spa:String"], "route:" + stream.id)
     }
-    function _enqueue(cmd) {
-        _queue = _queue.concat([cmd])
+    // Coalesce queued commands with the same key (e.g. rapid volume slider drags)
+    // so dragging never backlogs dozens of stale wpctl invocations.
+    function _enqueue(cmd, key) {
+        const k = key || ""
+        let next = _queue.slice()
+        if (k !== "") {
+            let replaced = false
+            for (let i = 0; i < next.length; i++) {
+                if (next[i].key === k) {
+                    next[i] = { key: k, cmd: cmd }
+                    replaced = true
+                    break
+                }
+            }
+            if (!replaced) next.push({ key: k, cmd: cmd })
+        } else {
+            next.push({ key: "", cmd: cmd })
+        }
+        _queue = next
         _pump()
     }
     function _pump() {
         if (router.running || _queue.length === 0) return
-        router.command = _queue[0]
+        router.command = _queue[0].cmd
         _queue = _queue.slice(1)
         router.running = true
     }
@@ -92,10 +109,10 @@ Item {
     function setVolume(node, fraction) {
         if (!node) return
         const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100)
-        _enqueue(["wpctl", "set-volume", String(node.id), pct + "%"])
+        _enqueue(["wpctl", "set-volume", String(node.id), pct + "%"], "vol:" + node.id)
     }
     function setMuted(node, muted) {
         if (!node) return
-        _enqueue(["wpctl", "set-mute", String(node.id), muted ? "1" : "0"])
+        _enqueue(["wpctl", "set-mute", String(node.id), muted ? "1" : "0"], "mute:" + node.id)
     }
 }

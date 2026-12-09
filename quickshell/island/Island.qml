@@ -23,7 +23,9 @@ Item {
 
     readonly property string mode: root.islandState ? root.islandState.mode : "title"
     readonly property bool isActiveState: root.islandState ? root.islandState.isActiveState : false
-    readonly property bool hovered: pillMA.containsMouse || muteBtnMA.containsMouse || dismissBtnMA.containsMouse
+    readonly property bool hovered: pillMA.containsMouse || muteBtnMA.containsMouse || dismissBtnMA.containsMouse || notifRow.actionHovered
+    onHoveredChanged: if (root.islandState) root.islandState.notifHoverPaused = (root.hovered && root.mode === "notification")
+    onModeChanged: if (root.islandState) root.islandState.notifHoverPaused = (root.hovered && root.mode === "notification")
     readonly property bool reducedMotion: root.themeStore ? root.themeStore.reducedMotion : false
 
     readonly property real targetContentW: {
@@ -166,10 +168,28 @@ Item {
             readonly property var rem: root.islandState ? root.islandState.firingReminder : null
 
             C.Icon {
+                id: reminderBellIcon
                 anchors.verticalCenter: parent.verticalCenter
-                width: 14; height: 14
+                width: 15; height: 15
                 kind: "bell"
                 tint: Pal.Palette.accent
+                transformOrigin: Item.Top
+
+                SequentialAnimation {
+                    id: bellShakeAnim
+                    running: reminderRow.on && root.visible && !root.reducedMotion
+                    loops: Animation.Infinite
+                    onRunningChanged: if (!running) reminderBellIcon.rotation = 0
+
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: -20; duration: 60; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: 20;  duration: 90; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: -15; duration: 85; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: 15;  duration: 80; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: -8;  duration: 70; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: 8;   duration: 65; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: reminderBellIcon; property: "rotation"; to: 0;   duration: 60; easing.type: Easing.OutQuad }
+                    PauseAnimation  { duration: 650 }
+                }
             }
 
             Text {
@@ -195,11 +215,11 @@ Item {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16; height: 16; radius: 8
-                color: dismissBtnMA.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
+                width: 20; height: 20; radius: 10
+                color: dismissBtnMA.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.10)
                 C.Icon {
                     anchors.centerIn: parent
-                    width: 9; height: 9
+                    width: 10; height: 10
                     kind: "close"
                     tint: Pal.Palette.text
                 }
@@ -214,10 +234,11 @@ Item {
             }
         }
 
-        // ── 3. Per-App Notification (4 s, focused app only) ───────────────
+        // ── 3. Notification (4 s / 7 s with inline action buttons) ────────
         Row {
             id: notifRow
             readonly property bool on: root.mode === "notification"
+            property bool actionHovered: false
             anchors.centerIn: parent
             anchors.verticalCenterOffset: on ? 0 : 4
             spacing: 7
@@ -225,6 +246,8 @@ Item {
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutCubic } }
             Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Theme.dur(120); easing.type: Easing.OutCubic } }
+
+            readonly property var actionsList: (root.islandState && root.islandState.notifActions) ? root.islandState.notifActions : []
 
             Image {
                 id: notifAppImg
@@ -253,7 +276,7 @@ Item {
                 font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
                 font.weight: Font.DemiBold
                 visible: text !== ""
-                width: Math.min(implicitWidth, 90)
+                width: Math.min(implicitWidth, 80)
                 elide: Text.ElideRight
             }
 
@@ -265,7 +288,44 @@ Item {
                 font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
                 font.weight: Font.Medium
                 elide: Text.ElideRight
-                width: Math.min(implicitWidth, 210)
+                width: Math.min(implicitWidth, notifRow.actionsList.length > 0 ? 150 : 210)
+            }
+
+            Repeater {
+                model: notifRow.actionsList.slice(0, 2)
+                delegate: Rectangle {
+                    required property var modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    width: Math.min(96, pillActText.implicitWidth + 16)
+                    radius: 11
+                    color: pillActMA.containsMouse
+                        ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.30)
+                        : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.16)
+                    border.color: Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.50)
+                    border.width: 1
+
+                    Text {
+                        id: pillActText
+                        anchors.centerIn: parent
+                        text: modelData.text || ""
+                        color: Pal.Palette.accent
+                        font.pixelSize: Theme.fs(10.5)
+                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                        width: Math.min(implicitWidth, 80)
+                    }
+
+                    MouseArea {
+                        id: pillActMA
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: notifRow.actionHovered = containsMouse
+                        onClicked: if (root.islandState) root.islandState.invokeNotificationAction(modelData)
+                    }
+                }
             }
         }
 

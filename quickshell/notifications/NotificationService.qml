@@ -64,13 +64,8 @@ Item {
                 n.tracked = false
                 return
             }
-            const handledByIsland = svc.shouldHandleInIslandFn ? !!svc.shouldHandleInIslandFn(n) : false
-            if (handledByIsland) {
-                svc._record(n, "shown", "dynamic-island")
-                n.tracked = false
-                svc.notificationReceived(n)
-                return
-            }
+            // Keep tracked = true even when handled by the Dynamic Island so action buttons
+            // (n.actions) remain live for invoke(); NotificationPopups hides itself when islandEnabled.
             n.tracked = true
             svc.notificationReceived(n)
         }

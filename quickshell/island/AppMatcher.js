@@ -173,3 +173,114 @@ function formatClock(totalSeconds) {
     var s = sec % 60
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
 }
+
+function formatMediaTime(totalSeconds) {
+    var sec = Math.max(0, Math.floor(Number(totalSeconds) || 0))
+    var h = Math.floor(sec / 3600)
+    var m = Math.floor((sec % 3600) / 60)
+    var s = sec % 60
+    if (h > 0) return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+    return m + ":" + (s < 10 ? "0" : "") + s
+}
+
+// Parse quick natural-language reminder entries:
+//   - "in 20 min stretch", "in 1h 15m review", "stretch in 20m"
+//   - "on return check tabs", "when i return check tabs", "check tabs on return"
+//   - "at 18:30 wrap up", "wrap up at 18:30"
+// Returns null for plain text so the caller falls back to the manual time picker.
+function parseQuickReminder(rawText, nowMs) {
+    var raw = String(rawText || "").trim()
+    if (!raw) return null
+    var now = Number(nowMs) > 0 ? Number(nowMs) : Date.now()
+
+    // 1. "on return ..." or "... on return"
+    var retLead = raw.match(/^(?:on\s+return|when\s+i\s+return)\b[,:\s-]*(.+)$/i)
+    if (retLead && retLead[1].trim()) {
+        return { kind: "return", text: retLead[1].trim(), dueAt: 0, label: "on return" }
+    }
+    var retTrail = raw.match(/^(.+?)\s+(?:on\s+return|when\s+i\s+return)$/i)
+    if (retTrail && retTrail[1].trim()) {
+        return { kind: "return", text: retTrail[1].trim(), dueAt: 0, label: "on return" }
+    }
+
+    // 2. Relative duration: "in X hr Y min <msg>" or "<msg> in Xm"
+    function parseDurMs(hStr, mStr, sStr) {
+        var totalSec = 0
+        if (hStr) totalSec += Math.round(parseFloat(hStr) * 3600)
+        if (mStr) totalSec += Math.round(parseFloat(mStr) * 60)
+        if (sStr) totalSec += Math.round(parseFloat(sStr))
+        return totalSec > 0 ? totalSec * 1000 : 0
+    }
+
+    var durPat = "in\\s+(?:(\\d+(?:\\.\\d+)?)\\s*(?:hours?|hrs?|h))?(?:\\s*(?:(\\d+(?:\\.\\d+)?)\\s*(?:minutes?|mins?|m)))?(?:\\s*(?:(\\d+)\\s*(?:seconds?|secs?|s)))?"
+    var leadRe = new RegExp("^" + durPat + "\\b[,:\\s-]+(.+)$", "i")
+    var leadM = raw.match(leadRe)
+    if (leadM && leadM[4] && leadM[4].trim()) {
+        var ms1 = parseDurMs(leadM[1], leadM[2], leadM[3])
+        if (ms1 > 0) {
+            return {
+                kind: "timed",
+                text: leadM[4].trim(),
+                dueAt: now + ms1,
+                label: "in " + formatDuration(Math.round(ms1 / 1000))
+            }
+        }
+    }
+
+    var trailRe = new RegExp("^(.+?)\\s+" + durPat + "$", "i")
+    var trailM = raw.match(trailRe)
+    if (trailM && trailM[1] && trailM[1].trim()) {
+        var ms2 = parseDurMs(trailM[2], trailM[3], trailM[4])
+        if (ms2 > 0) {
+            return {
+                kind: "timed",
+                text: trailM[1].trim(),
+                dueAt: now + ms2,
+                label: "in " + formatDuration(Math.round(ms2 / 1000))
+            }
+        }
+    }
+
+    // 3. Explicit clock time: "at HH:MM <msg>" or "<msg> at HH:MM"
+    function atClockMs(hhStr, mmStr) {
+        var hh = parseInt(hhStr, 10)
+        var mm = parseInt(mmStr, 10)
+        if (isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return 0
+        var d = new Date(now)
+        d.setHours(hh, mm, 0, 0)
+        if (d.getTime() <= now) d.setDate(d.getDate() + 1)
+        return d.getTime()
+    }
+
+    var atLead = raw.match(/^at\s+(\d{1,2}):(\d{2})\b[,:\s-]*(.+)$/i)
+    if (atLead && atLead[3].trim()) {
+        var due1 = atClockMs(atLead[1], atLead[2])
+        if (due1 > 0) {
+            var lbl1 = (atLead[1].length < 2 ? "0" : "") + atLead[1] + ":" + atLead[2]
+            return { kind: "timed", text: atLead[3].trim(), dueAt: due1, label: "at " + lbl1 }
+        }
+    }
+    var atTrail = raw.match(/^(.+?)\s+at\s+(\d{1,2}):(\d{2})$/i)
+    if (atTrail && atTrail[1].trim()) {
+        var due2 = atClockMs(atTrail[2], atTrail[3])
+        if (due2 > 0) {
+            var lbl2 = (atTrail[2].length < 2 ? "0" : "") + atTrail[2] + ":" + atTrail[3]
+            return { kind: "timed", text: atTrail[1].trim(), dueAt: due2, label: "at " + lbl2 }
+        }
+    }
+
+    return null
+}
+
+function mediaMatchesApp(activeClass, activeAppName, playerName) {
+    var p = normalizeKey(playerName)
+    if (!p) return false
+    var name = normalizeKey(activeAppName)
+    if (name && (p.indexOf(name) !== -1 || name.indexOf(p) !== -1)) return true
+    var tokens = classTokens(activeClass)
+    for (var i = 0; i < tokens.length; i++) {
+        var tok = tokens[i]
+        if (tok && tok.length >= 3 && (p.indexOf(tok) !== -1 || tok.indexOf(p) !== -1)) return true
+    }
+    return false
+}
