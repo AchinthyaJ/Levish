@@ -51,7 +51,21 @@ PanelWindow {
                 radius: 16
                 color: Pal.Palette.glass
                 border.color: critical ? Pal.Palette.danger : Pal.Palette.glassEdge
-                border.width: 1
+                border.width: critical ? 1 : (Pal.Palette.liquidGlass ? 0 : 1)
+                z: hoverArea.containsMouse ? 2 : 0
+                C.LiquidBounce {
+                    id: notifCardBounce
+                    hovered: hoverArea.containsMouse
+                    hoverScale: 1.009
+                    impulse: 0.004
+                    maxPull: 0
+                    springX: 4.5
+                    springY: 4.0
+                    dampingX: 0.36
+                    dampingY: 0.34
+                }
+                transform: [notifCardBounce.scaleTransform, notifCardBounce.translateTransform]
+                C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                 // Expiry. Hovering pauses it, so a notification you are reading does not vanish.
                 Timer {
@@ -94,6 +108,16 @@ PanelWindow {
                         Rectangle {
                             width: 20; height: 20; radius: 10
                             color: closeMa.containsMouse ? Pal.Palette.surfaceHover : "transparent"
+                            C.LiquidBounce {
+                                id: closeBounce
+                                hovered: closeMa.containsMouse
+                                pressed: closeMa.pressed
+                                hoverScale: 1.14
+                                maxPull: 1.5
+                            }
+                            transform: [closeBounce.scaleTransform, closeBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                            C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass && closeMa.containsMouse; ink: Pal.Palette.ink }
                             C.Icon { anchors.centerIn: parent; width: 11; height: 11; kind: "close"; tint: Pal.Palette.textSecondary }
                             MouseArea {
                                 id: closeMa
@@ -142,6 +166,16 @@ PanelWindow {
                                 radius: 8
                                 color: actionMa.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                 border.color: Pal.Palette.controlEdge
+                                C.LiquidBounce {
+                                    id: actBounce
+                                    hovered: actionMa.containsMouse
+                                    pressed: actionMa.pressed
+                                    hoverScale: 1.08
+                                    maxPull: 1.8
+                                }
+                                transform: [actBounce.scaleTransform, actBounce.translateTransform]
+                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                 Text {
                                     id: actionText
                                     anchors.centerIn: parent

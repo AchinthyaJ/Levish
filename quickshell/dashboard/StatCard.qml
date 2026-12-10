@@ -56,9 +56,10 @@ Card {
                     implicitWidth: badgeText.implicitWidth + 20
                     implicitHeight: 26
                     radius: Theme.radiusBadge
-                    color: Pal.Palette.liquidGlass ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.08) : Theme.badge
+                    color: Pal.Palette.liquidGlass ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.04) : Theme.badge
                     border.width: Pal.Palette.liquidGlass ? 1 : 0
                     border.color: Pal.Palette.surfaceEdge
+                    C.GlassHighlight { radius: Theme.radiusBadge; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
                     Text {
                         id: badgeText
                         anchors.centerIn: parent

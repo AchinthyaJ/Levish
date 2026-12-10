@@ -1,12 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import "../../common" as C
-import "../../common/Theme.js" as Theme
 import "../../common" as Pal
+import "../../controls" as Ctrl
 
-Rectangle {
+Ctrl.GlassCard {
     id: root
 
     property var media: ({ player: "", playing: false, title: "", artist: "", art_url: "" })
@@ -21,11 +20,8 @@ Rectangle {
 
     implicitHeight: Math.round(58 * screenScale)
     implicitWidth: Math.round(320 * screenScale)
-    radius: Math.round(18 * screenScale)
-
-    color: "#141f2caa"
-    border.color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.157)
-    border.width: 1
+    radius: Math.round(24 * screenScale)
+    tint: 0.62
 
     Process {
         id: mediaActionProc
@@ -98,81 +94,16 @@ Rectangle {
             }
         }
 
-        // Playback buttons
-        RowLayout {
-            spacing: Math.round(4 * root.screenScale)
-
-            // Previous
-            Rectangle {
-                Layout.preferredWidth: Math.round(26 * root.screenScale)
-                Layout.preferredHeight: Math.round(26 * root.screenScale)
-                radius: width / 2
-                color: prevMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.145) : "transparent"
-
-                C.Icon {
-                    anchors.centerIn: parent
-                    width: Math.round(12 * root.screenScale)
-                    height: Math.round(12 * root.screenScale)
-                    kind: "prev"
-                    tint: "#e2ecf7"
-                }
-
-                MouseArea {
-                    id: prevMA
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sendMediaAction("previous")
-                }
-            }
-
-            // Play / Pause
-            Rectangle {
-                Layout.preferredWidth: Math.round(30 * root.screenScale)
-                Layout.preferredHeight: Math.round(30 * root.screenScale)
-                radius: width / 2
-                color: playMA.containsMouse ? Qt.lighter(root.accent, 1.1) : root.accent
-
-                C.Icon {
-                    anchors.centerIn: parent
-                    width: Math.round(13 * root.screenScale)
-                    height: Math.round(13 * root.screenScale)
-                    kind: (root.media && root.media.playing) ? "pause" : "play"
-                    tint: "#0e141a"
-                }
-
-                MouseArea {
-                    id: playMA
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sendMediaAction("play_pause")
-                }
-            }
-
-            // Next
-            Rectangle {
-                Layout.preferredWidth: Math.round(26 * root.screenScale)
-                Layout.preferredHeight: Math.round(26 * root.screenScale)
-                radius: width / 2
-                color: nextMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.145) : "transparent"
-
-                C.Icon {
-                    anchors.centerIn: parent
-                    width: Math.round(12 * root.screenScale)
-                    height: Math.round(12 * root.screenScale)
-                    kind: "next"
-                    tint: "#e2ecf7"
-                }
-
-                MouseArea {
-                    id: nextMA
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sendMediaAction("next")
-                }
-            }
+        // Playback buttons (GlassButtonGroup)
+        Ctrl.GlassButtonGroup {
+            size: "sm"
+            uiScale: root.screenScale
+            items: [
+                { kind: "prev", act: "previous", label: "Previous", primary: false },
+                { kind: (root.media && root.media.playing) ? "pause" : "play", act: "play_pause", label: (root.media && root.media.playing) ? "Pause" : "Play", primary: true },
+                { kind: "next", act: "next", label: "Next", primary: false }
+            ]
+            onTriggered: (act) => root.sendMediaAction(act)
         }
     }
 }

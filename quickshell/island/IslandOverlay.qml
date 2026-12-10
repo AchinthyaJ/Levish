@@ -219,15 +219,15 @@ Scope {
                 id: body
                 anchors.fill: parent
                 opacity: root.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
                 transform: Scale {
                     origin.x: body.width / 2
                     origin.y: (overlay.snapCorner.indexOf("bottom") !== -1 || (!overlay.isDetached && root.atBottom)) ? body.height : 0
                     xScale: root.open ? 1.0 : Math.max(0.2, root.anchorWidth / (root.bodyW + 2 * overlay.curFlt))
                     yScale: root.open ? 1.0 : 0.2
-                    Behavior on xScale { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutCubic } }
-                    Behavior on yScale { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutCubic } }
+                    Behavior on xScale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+                    Behavior on yScale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
                 }
 
                 // Islands or detached corner mode: rounded glass card. Unified centered mode: concave-fillet DropShape growing out of the pill/bar.
@@ -237,88 +237,19 @@ Scope {
                     radius: 22
                     color: Pal.Palette.glass
                     border.color: Pal.Palette.glassEdge
-                    border.width: 1
+                    border.width: Pal.Palette.liquidGlass ? 0 : 1
+                    C.GlassHighlight { radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                 }
 
-                Canvas {
+                C.DropShape {
                     visible: !root.floating && !overlay.isDetached
                     anchors.fill: parent
-                    property real fillet: overlay.curFlt
-                    property real radius: Theme.dropRadius
-                    property string fillColor: String(Pal.Palette.glass)
-                    property string edgeColor: String(Pal.Palette.glassEdge)
-                    property bool inverted: root.atBottom
-
-                    onFilletChanged: requestPaint()
-                    onRadiusChanged: requestPaint()
-                    onFillColorChanged: requestPaint()
-                    onEdgeColorChanged: requestPaint()
-                    onInvertedChanged: requestPaint()
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
-
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        const F = fillet, R = radius, W = width, H = height
-                        if (W <= 0 || H <= 0) return
-                        const x0 = F, x1 = W - F
-
-                        if (!inverted) {
-                            ctx.beginPath()
-                            ctx.moveTo(0, 0)
-                            ctx.quadraticCurveTo(x0, 0, x0, F)
-                            ctx.lineTo(x0, H - R)
-                            ctx.arcTo(x0, H, x0 + R, H, R)
-                            ctx.lineTo(x1 - R, H)
-                            ctx.arcTo(x1, H, x1, H - R, R)
-                            ctx.lineTo(x1, F)
-                            ctx.quadraticCurveTo(x1, 0, W, 0)
-                            ctx.closePath()
-                            ctx.fillStyle = fillColor
-                            ctx.fill()
-
-                            // Morph the bar's border seamlessly down the concave fillets and around the panel
-                            ctx.beginPath()
-                            ctx.moveTo(0, 0.5)
-                            ctx.quadraticCurveTo(x0, 0.5, x0, F)
-                            ctx.lineTo(x0, H - R)
-                            ctx.arcTo(x0, H, x0 + R, H, R)
-                            ctx.lineTo(x1 - R, H)
-                            ctx.arcTo(x1, H, x1, H - R, R)
-                            ctx.lineTo(x1, F)
-                            ctx.quadraticCurveTo(x1, 0.5, W, 0.5)
-                            ctx.strokeStyle = edgeColor
-                            ctx.lineWidth = 1
-                            ctx.stroke()
-                        } else {
-                            ctx.beginPath()
-                            ctx.moveTo(0, H)
-                            ctx.quadraticCurveTo(x0, H, x0, H - F)
-                            ctx.lineTo(x0, R)
-                            ctx.arcTo(x0, 0, x0 + R, 0, R)
-                            ctx.lineTo(x1 - R, 0)
-                            ctx.arcTo(x1, 0, x1, R, R)
-                            ctx.lineTo(x1, H - F)
-                            ctx.quadraticCurveTo(x1, H, W, H)
-                            ctx.closePath()
-                            ctx.fillStyle = fillColor
-                            ctx.fill()
-
-                            ctx.beginPath()
-                            ctx.moveTo(0, H - 0.5)
-                            ctx.quadraticCurveTo(x0, H - 0.5, x0, H - F)
-                            ctx.lineTo(x0, R)
-                            ctx.arcTo(x0, 0, x0 + R, 0, R)
-                            ctx.lineTo(x1 - R, 0)
-                            ctx.arcTo(x1, 0, x1, R, R)
-                            ctx.lineTo(x1, H - F)
-                            ctx.quadraticCurveTo(x1, H - 0.5, W, H - 0.5)
-                            ctx.strokeStyle = edgeColor
-                            ctx.lineWidth = 1
-                            ctx.stroke()
-                        }
-                    }
+                    fillet: overlay.curFlt
+                    radius: Theme.dropRadius
+                    fillColor: Pal.Palette.glass
+                    edgeColor: Pal.Palette.glassEdge
+                    morphColor: Pal.Palette.glassMorph
+                    inverted: root.atBottom
                 }
 
                 // Inline tooltip pill for header badges (avoids Wayland popup window conflicts)
@@ -350,17 +281,19 @@ Scope {
                 Flickable {
                     anchors {
                         left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
-                        leftMargin: overlay.curFlt + 14; rightMargin: overlay.curFlt + 14
-                        topMargin: (!overlay.isDetached && root.atBottom) ? 14 : (overlay.curFlt + 10)
-                        bottomMargin: (!overlay.isDetached && root.atBottom) ? (overlay.curFlt + 10) : 14
+                        leftMargin: overlay.curFlt + 6; rightMargin: overlay.curFlt + 6
+                        topMargin: (!overlay.isDetached && root.atBottom) ? 10 : (overlay.curFlt + 6)
+                        bottomMargin: (!overlay.isDetached && root.atBottom) ? (overlay.curFlt + 6) : 10
                     }
-                    contentHeight: cardCol.implicitHeight
+                    contentHeight: cardCol.implicitHeight + 10
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
                     ColumnLayout {
                         id: cardCol
-                        width: parent.width
+                        x: 8
+                        y: 5
+                        width: parent.width - 16
                         spacing: 10
 
                         // ── 1. Header: Active App (draggable to corner) + Usage Today + Snooze + Close ──
@@ -413,13 +346,21 @@ Scope {
                             Rectangle {
                                 id: usagePill
                                 visible: overlay.activeAppKey !== ""
-                                height: 24
-                                width: usageTxt.implicitWidth + 16
-                                radius: 12
+                                height: 28
+                                width: usageTxt.implicitWidth + 18
+                                radius: 14
                                 color: usageMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                 border.color: usageMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge
                                 border.width: 1
+                                C.LiquidBounce {
+                                    id: usageBounce
+                                    hovered: usageMA.containsMouse
+                                    hoverScale: 1.06
+                                    maxPull: 1.5
+                                }
+                                transform: [usageBounce.scaleTransform, usageBounce.translateTransform]
                                 Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                 Text {
                                     id: usageTxt
@@ -446,15 +387,24 @@ Scope {
                                 visible: overlay.activeAppKey !== ""
                                 activeFocusOnTab: visible
                                 readonly property bool snoozed: root.islandState ? root.islandState.isAppSnoozed(overlay.activeAppKey) : false
-                                height: 24
-                                width: snoozeRow.implicitWidth + 16
-                                radius: 12
+                                height: 28
+                                width: snoozeRow.implicitWidth + 18
+                                radius: 14
                                 color: snoozed
                                     ? Qt.rgba(overlay.effectiveAccent.r, overlay.effectiveAccent.g, overlay.effectiveAccent.b, snoozeMA.containsMouse ? 0.28 : 0.20)
                                     : (snoozeMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill)
                                 border.color: (snoozePill.activeFocus || snoozed) ? overlay.effectiveAccent : (snoozeMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge)
                                 border.width: snoozePill.activeFocus ? 1.5 : 1
+                                C.LiquidBounce {
+                                    id: snoozeBounce
+                                    hovered: snoozeMA.containsMouse
+                                    pressed: snoozeMA.pressed
+                                    hoverScale: 1.08
+                                    maxPull: 1.8
+                                }
+                                transform: [snoozeBounce.scaleTransform, snoozeBounce.translateTransform]
                                 Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                 function cycle() {
                                     if (!root.islandState || !overlay.activeAppKey) return
@@ -510,7 +460,16 @@ Scope {
                                 color: closeMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                 border.color: closeBtn.activeFocus ? overlay.effectiveAccent : (closeMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge)
                                 border.width: closeBtn.activeFocus ? 1.5 : 1
+                                C.LiquidBounce {
+                                    id: ovCloseBounce
+                                    hovered: closeMA.containsMouse
+                                    pressed: closeMA.pressed
+                                    hoverScale: 1.12
+                                    maxPull: 1.6
+                                }
+                                transform: [ovCloseBounce.scaleTransform, ovCloseBounce.translateTransform]
                                 Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                 Keys.onReturnPressed: root.closeRequested()
                                 Keys.onSpacePressed: root.closeRequested()
                                 C.Icon {
@@ -540,6 +499,19 @@ Scope {
                             color: Qt.rgba(overlay.effectiveAccent.r, overlay.effectiveAccent.g, overlay.effectiveAccent.b, 0.14)
                             border.color: overlay.effectiveAccent
                             border.width: 1.5
+                            z: firingBounce.isHovered ? 2 : 0
+                            C.LiquidBounce {
+                                id: firingBounce
+                                hoverScale: 1.020
+                                impulse: 0.014
+                                maxPull: 1.2
+                                springX: 3.3
+                                springY: 2.7
+                                dampingX: 0.36
+                                dampingY: 0.34
+                            }
+                            transform: [firingBounce.scaleTransform, firingBounce.translateTransform]
+                            C.GlassHighlight { radius: 16; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                             ColumnLayout {
                                 id: firingCol
@@ -594,6 +566,16 @@ Scope {
                                         width: focusRemLbl.implicitWidth + 22
                                         radius: 10
                                         color: focusRemMA.containsMouse ? Qt.lighter(overlay.effectiveAccent, 1.12) : overlay.effectiveAccent
+                                        C.LiquidBounce {
+                                            id: focusRemBounce
+                                            hovered: focusRemMA.containsMouse
+                                            pressed: focusRemMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.8
+                                        }
+                                        transform: [focusRemBounce.scaleTransform, focusRemBounce.translateTransform]
+                                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Text {
                                             id: focusRemLbl
                                             anchors.centerIn: parent
@@ -619,6 +601,16 @@ Scope {
                                         color: dismissRemMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                         border.color: Pal.Palette.controlEdge
                                         border.width: 1
+                                        C.LiquidBounce {
+                                            id: dismissRemBounce
+                                            hovered: dismissRemMA.containsMouse
+                                            pressed: dismissRemMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.8
+                                        }
+                                        transform: [dismissRemBounce.scaleTransform, dismissRemBounce.translateTransform]
+                                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Text {
                                             id: dismissRemLbl
                                             anchors.centerIn: parent
@@ -649,6 +641,19 @@ Scope {
                             color: Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.10)
                             border.color: Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.35)
                             border.width: 1
+                            z: notifBannerBounce.isHovered ? 2 : 0
+                            C.LiquidBounce {
+                                id: notifBannerBounce
+                                hoverScale: 1.020
+                                impulse: 0.014
+                                maxPull: 1.2
+                                springX: 3.3
+                                springY: 2.7
+                                dampingX: 0.36
+                                dampingY: 0.34
+                            }
+                            transform: [notifBannerBounce.scaleTransform, notifBannerBounce.translateTransform]
+                            C.GlassHighlight { radius: 16; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                             ColumnLayout {
                                 id: notifBannerCol
@@ -681,6 +686,16 @@ Scope {
                                         color: notifDismissMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                         border.color: Pal.Palette.controlEdge
                                         border.width: 1
+                                        C.LiquidBounce {
+                                            id: notifDismissBounce
+                                            hovered: notifDismissMA.containsMouse
+                                            pressed: notifDismissMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.6
+                                        }
+                                        transform: [notifDismissBounce.scaleTransform, notifDismissBounce.translateTransform]
+                                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Text {
                                             id: notifDismissTxt
                                             anchors.centerIn: parent
@@ -738,6 +753,16 @@ Scope {
                                                 : Pal.Palette.controlFill
                                             border.color: ovActMA.containsMouse ? Pal.Palette.accent : Pal.Palette.controlEdge
                                             border.width: 1
+                                            C.LiquidBounce {
+                                                id: ovActBounce
+                                                hovered: ovActMA.containsMouse
+                                                pressed: ovActMA.pressed
+                                                hoverScale: 1.08
+                                                maxPull: 1.8
+                                            }
+                                            transform: [ovActBounce.scaleTransform, ovActBounce.translateTransform]
+                                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                            C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                             Text {
                                                 id: ovActText
@@ -764,12 +789,35 @@ Scope {
 
                         // ── 2. Focused App Volume Card ────────────────────────────
                         Rectangle {
+                            id: appAudioCard
                             Layout.fillWidth: true
                             implicitHeight: appAudioCol.implicitHeight + 20
                             radius: 18
-                            color: Pal.Palette.surface
-                            border.color: Pal.Palette.surfaceEdge
-                            border.width: 1
+                            color: appAudioBounce.isHovered ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.036 : 0.08) : Pal.Palette.surface
+                            border.color: appAudioBounce.isHovered ? Qt.rgba(1, 1, 1, 0.16) : Pal.Palette.surfaceEdge
+                            border.width: Pal.Palette.liquidGlass ? 0 : 1
+                            z: appAudioBounce.isHovered ? 2 : 0
+                            HoverHandler { id: appAudioHH }
+                            C.LiquidBounce {
+                                id: appAudioBounce
+                                hovered: appAudioHH.hovered
+                                hoverScale: 1.009
+                                impulse: 0.004
+                                maxPull: 0
+                                springX: 4.5
+                                springY: 4.0
+                                dampingX: 0.36
+                                dampingY: 0.34
+                            }
+                            transform: [appAudioBounce.scaleTransform, appAudioBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                            C.GlassHighlight {
+                                radius: 18; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                                hovered: appAudioBounce.isHovered
+                                rimStrength: appAudioBounce.isHovered ? 1.42 : 1.0
+                                sheenStrength: appAudioBounce.isHovered ? 1.52 : 1.0
+                            }
 
                             ColumnLayout {
                                 id: appAudioCol
@@ -793,6 +841,16 @@ Scope {
                                             color: muteMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                             border.color: muteMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge
                                             border.width: 1
+                                            C.LiquidBounce {
+                                                id: muteBounce
+                                                hovered: muteMA.containsMouse
+                                                pressed: muteMA.pressed
+                                                hoverScale: 1.10
+                                                maxPull: 1.6
+                                            }
+                                            transform: [muteBounce.scaleTransform, muteBounce.translateTransform]
+                                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                            C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                             Image {
                                                 anchors.centerIn: parent
@@ -867,17 +925,13 @@ Scope {
                             }
                         }
 
-                        // ── 3. MPRIS Media Controls Card ──────────────────────────
-                        Rectangle {
+                        // ── 3. MPRIS Media Controls (GlassCard: now-playing card) ──
+                        Ctrl.GlassCard {
                             id: mediaCard
                             Layout.fillWidth: true
                             implicitHeight: 88
-                            radius: 18
-                            color: Pal.Palette.surface
-                            border.color: mediaCardHover.hovered ? Pal.Palette.glassEdge : Pal.Palette.surfaceEdge
-                            border.width: 1
-
-                            HoverHandler { id: mediaCardHover }
+                            radius: 24
+                            tint: 0.10
 
                             readonly property real trackPos: root.islandState ? Number(root.islandState.mediaPosSec || 0) : 0
                             readonly property real trackLen: root.islandState ? Number(root.islandState.mediaLenSec || 0) : 0
@@ -1048,71 +1102,21 @@ Scope {
                                     }
                                 }
 
-                                Row {
-                                    spacing: 6
-                                    opacity: overlay.hasPlayer ? 1.0 : 0.4
-
-                                    Repeater {
-                                        model: [
-                                            { kind: "prev", act: "previous", primary: false },
-                                            { kind: (overlay.media && overlay.media.playing) ? "pause" : "play", act: "play_pause", primary: true },
-                                            { kind: "next", act: "next", primary: false }
-                                        ]
-
-                                        delegate: Rectangle {
-                                            id: transportBtn
-                                            required property var modelData
-                                            activeFocusOnTab: overlay.hasPlayer
-                                            implicitWidth: modelData.primary ? 42 : 34
-                                            implicitHeight: modelData.primary ? 42 : 34
-                                            width: implicitWidth
-                                            height: implicitHeight
-                                            radius: height / 2
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            color: {
-                                                if (modelData.primary) {
-                                                    return btnMA.containsMouse && overlay.hasPlayer
-                                                        ? Qt.lighter(overlay.effectiveAccent, 1.12)
-                                                        : overlay.effectiveAccent
-                                                }
-                                                return btnMA.containsMouse && overlay.hasPlayer
-                                                    ? Pal.Palette.surfaceHover
-                                                    : Pal.Palette.controlFill
-                                            }
-                                            border.color: transportBtn.activeFocus
-                                                ? Pal.Palette.text
-                                                : (modelData.primary ? "transparent" : Pal.Palette.controlEdge)
-                                            border.width: transportBtn.activeFocus ? 1.5 : (modelData.primary ? 0 : 1)
-                                            scale: btnMA.pressed && overlay.hasPlayer ? 0.92 : 1.0
-                                            Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
-                                            Behavior on scale { NumberAnimation { duration: Theme.dur(100) } }
-
-                                            function _trigger() {
-                                                if (!overlay.hasPlayer || !root.islandState) return
-                                                if (modelData.act === "play_pause") root.islandState.mediaPlayPause()
-                                                else if (modelData.act === "next") root.islandState.mediaNext()
-                                                else if (modelData.act === "previous") root.islandState.mediaPrevious()
-                                            }
-                                            Keys.onReturnPressed: _trigger()
-                                            Keys.onSpacePressed: _trigger()
-
-                                            C.Icon {
-                                                anchors.centerIn: parent
-                                                width: modelData.primary ? 17 : 14
-                                                height: modelData.primary ? 17 : 14
-                                                kind: modelData.kind
-                                                tint: modelData.primary ? "#1c1511" : Pal.Palette.text
-                                            }
-
-                                            MouseArea {
-                                                id: btnMA
-                                                anchors.fill: parent
-                                                enabled: overlay.hasPlayer
-                                                hoverEnabled: true
-                                                cursorShape: overlay.hasPlayer ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                onClicked: transportBtn._trigger()
-                                            }
-                                        }
+                                // Unified transport group (GlassButtonGroup verb: Share)
+                                Ctrl.GlassButtonGroup {
+                                    id: ovMediaBtnGroup
+                                    size: "md"
+                                    enabled: overlay.hasPlayer
+                                    items: [
+                                        { kind: "prev", act: "previous", label: "Previous", primary: false },
+                                        { kind: (overlay.media && overlay.media.playing) ? "pause" : "play", act: "play_pause", label: (overlay.media && overlay.media.playing) ? "Pause" : "Play", primary: true },
+                                        { kind: "next", act: "next", label: "Next", primary: false }
+                                    ]
+                                    onTriggered: (act) => {
+                                        if (!overlay.hasPlayer || !root.islandState) return
+                                        if (act === "play_pause") root.islandState.mediaPlayPause()
+                                        else if (act === "next") root.islandState.mediaNext()
+                                        else if (act === "previous") root.islandState.mediaPrevious()
                                     }
                                 }
                             }
@@ -1125,9 +1129,31 @@ Scope {
                             Layout.fillWidth: true
                             implicitHeight: pomoCardRow.implicitHeight + 18
                             radius: 16
-                            color: Pal.Palette.surface
-                            border.color: Pal.Palette.surfaceEdge
-                            border.width: 1
+                            color: pomoCardBounce.isHovered ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.036 : 0.08) : Pal.Palette.surface
+                            border.color: pomoCardBounce.isHovered ? Qt.rgba(1, 1, 1, 0.16) : Pal.Palette.surfaceEdge
+                            border.width: Pal.Palette.liquidGlass ? 0 : 1
+                            z: pomoCardBounce.isHovered ? 2 : 0
+                            HoverHandler { id: pomoCardHH }
+                            C.LiquidBounce {
+                                id: pomoCardBounce
+                                hovered: pomoCardHH.hovered
+                                hoverScale: 1.009
+                                impulse: 0.004
+                                maxPull: 0
+                                springX: 4.5
+                                springY: 4.0
+                                dampingX: 0.36
+                                dampingY: 0.34
+                            }
+                            transform: [pomoCardBounce.scaleTransform, pomoCardBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                            C.GlassHighlight {
+                                radius: 16; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                                hovered: pomoCardBounce.isHovered
+                                rimStrength: pomoCardBounce.isHovered ? 1.42 : 1.0
+                                sheenStrength: pomoCardBounce.isHovered ? 1.52 : 1.0
+                            }
 
                             readonly property var pomo: root.islandState ? root.islandState.currentPomodoro : null
                             readonly property real pomoProgress: {
@@ -1192,7 +1218,16 @@ Scope {
                                     color: Qt.rgba(overlay.effectiveAccent.r, overlay.effectiveAccent.g, overlay.effectiveAccent.b, pomoBtnMA.containsMouse ? 0.30 : 0.20)
                                     border.color: pomoToggleBtn.activeFocus ? Pal.Palette.text : overlay.effectiveAccent
                                     border.width: pomoToggleBtn.activeFocus ? 1.5 : 1
+                                    C.LiquidBounce {
+                                        id: pomoBtnBounce
+                                        hovered: pomoBtnMA.containsMouse
+                                        pressed: pomoBtnMA.pressed
+                                        hoverScale: 1.08
+                                        maxPull: 1.8
+                                    }
+                                    transform: [pomoBtnBounce.scaleTransform, pomoBtnBounce.translateTransform]
                                     Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                    C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                     Keys.onReturnPressed: if (root.islandState) root.islandState.togglePomodoro(overlay.activeAppKey)
                                     Keys.onSpacePressed: if (root.islandState) root.islandState.togglePomodoro(overlay.activeAppKey)
@@ -1225,7 +1260,16 @@ Scope {
                                     color: resetPomoMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                     border.color: pomoResetBtn.activeFocus ? overlay.effectiveAccent : Pal.Palette.controlEdge
                                     border.width: pomoResetBtn.activeFocus ? 1.5 : 1
+                                    C.LiquidBounce {
+                                        id: resetPomoBounce
+                                        hovered: resetPomoMA.containsMouse
+                                        pressed: resetPomoMA.pressed
+                                        hoverScale: 1.12
+                                        maxPull: 1.6
+                                    }
+                                    transform: [resetPomoBounce.scaleTransform, resetPomoBounce.translateTransform]
                                     Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                    C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                     Keys.onReturnPressed: if (root.islandState) root.islandState.resetPomodoro(overlay.activeAppKey)
                                     Keys.onSpacePressed: if (root.islandState) root.islandState.resetPomodoro(overlay.activeAppKey)
@@ -1249,12 +1293,35 @@ Scope {
 
                         // ── 5. Per-App Reminders Card ─────────────────────────────
                         Rectangle {
+                            id: remCard
                             Layout.fillWidth: true
                             implicitHeight: remCol.implicitHeight + 20
                             radius: 18
-                            color: Pal.Palette.surface
-                            border.color: Pal.Palette.surfaceEdge
-                            border.width: 1
+                            color: remCardBounce.isHovered ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.036 : 0.08) : Pal.Palette.surface
+                            border.color: remCardBounce.isHovered ? Qt.rgba(1, 1, 1, 0.16) : Pal.Palette.surfaceEdge
+                            border.width: Pal.Palette.liquidGlass ? 0 : 1
+                            z: remCardBounce.isHovered ? 2 : 0
+                            HoverHandler { id: remCardHH }
+                            C.LiquidBounce {
+                                id: remCardBounce
+                                hovered: remCardHH.hovered
+                                hoverScale: 1.009
+                                impulse: 0.004
+                                maxPull: 0
+                                springX: 4.5
+                                springY: 4.0
+                                dampingX: 0.36
+                                dampingY: 0.34
+                            }
+                            transform: [remCardBounce.scaleTransform, remCardBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                            C.GlassHighlight {
+                                radius: 18; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                                hovered: remCardBounce.isHovered
+                                rimStrength: remCardBounce.isHovered ? 1.42 : 1.0
+                                sheenStrength: remCardBounce.isHovered ? 1.52 : 1.0
+                            }
 
                             ColumnLayout {
                                 id: remCol
@@ -1283,47 +1350,96 @@ Scope {
                                         elide: Text.ElideRight
                                     }
 
-                                    Row {
-                                        spacing: 4
-                                        Repeater {
-                                            model: [
-                                                { id: "app", label: "This App" },
-                                                { id: "all", label: "All" }
-                                            ]
-                                            delegate: Rectangle {
-                                                id: scopeTabBtn
-                                                required property var modelData
-                                                activeFocusOnTab: true
-                                                readonly property bool active: overlay.reminderScope === modelData.id
-                                                height: 26
-                                                width: tabLbl.implicitWidth + 18
-                                                radius: 13
-                                                color: active
-                                                    ? Qt.rgba(overlay.effectiveAccent.r, overlay.effectiveAccent.g, overlay.effectiveAccent.b, scopeTabMA.containsMouse ? 0.28 : 0.20)
-                                                    : (scopeTabMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill)
-                                                border.color: scopeTabBtn.activeFocus ? Pal.Palette.text : (active ? overlay.effectiveAccent : (scopeTabMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge))
-                                                border.width: scopeTabBtn.activeFocus ? 1.5 : 1
-                                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                    // Travelling Glass Lens (GlassTabs verb: Travel)
+                                    Rectangle {
+                                        height: 30
+                                        width: scopeRow.implicitWidth + 6
+                                        radius: 15
+                                        color: Pal.Palette.controlFill
+                                        border.color: Pal.Palette.controlEdge
+                                        border.width: 1
 
-                                                Keys.onReturnPressed: overlay.reminderScope = modelData.id
-                                                Keys.onSpacePressed: overlay.reminderScope = modelData.id
+                                        readonly property int activeTabIdx: overlay.reminderScope === "all" ? 1 : 0
 
-                                                Text {
-                                                    id: tabLbl
-                                                    anchors.centerIn: parent
-                                                    text: modelData.label
-                                                    color: active ? overlay.accentHi : (scopeTabMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted)
-                                                    font.pixelSize: Theme.fs(10.5)
-                                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
-                                                    font.weight: Font.DemiBold
-                                                }
+                                        Rectangle {
+                                            id: scopeLens
+                                            readonly property var targetBtn: scopeRep.itemAt(parent.activeTabIdx)
+                                            visible: !!targetBtn
+                                            y: 2
+                                            height: parent.height - 4
+                                            radius: height / 2
+                                            x: targetBtn ? (scopeRow.x + targetBtn.x) : 3
+                                            width: targetBtn ? targetBtn.width : 0
+                                            color: Qt.rgba(overlay.effectiveAccent.r, overlay.effectiveAccent.g, overlay.effectiveAccent.b, 0.24)
+                                            border.color: overlay.effectiveAccent
+                                            border.width: 1
+                                            C.LiquidBounce {
+                                                id: scopeLensBounce
+                                                trackHover: false
+                                                hovered: scopeHover.hovered
+                                                hoverScale: 1.045
+                                                impulse: 0.032
+                                                maxPull: 0
+                                            }
+                                            transform: [scopeLensBounce.scaleTransform, scopeLensBounce.translateTransform]
+                                            Behavior on x { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutBack } }
+                                            Behavior on width { NumberAnimation { duration: Theme.dur(200); easing.type: Easing.OutCubic } }
+                                            C.GlassHighlight { radius: scopeLens.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                                        }
 
-                                                MouseArea {
-                                                    id: scopeTabMA
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: overlay.reminderScope = modelData.id
+                                        HoverHandler { id: scopeHover }
+
+                                        Row {
+                                            id: scopeRow
+                                            anchors.centerIn: parent
+                                            spacing: 2
+                                            Repeater {
+                                                id: scopeRep
+                                                model: [
+                                                    { id: "app", label: "This App" },
+                                                    { id: "all", label: "All" }
+                                                ]
+                                                delegate: Rectangle {
+                                                    id: scopeTabBtn
+                                                    required property var modelData
+                                                    activeFocusOnTab: true
+                                                    readonly property bool active: overlay.reminderScope === modelData.id
+                                                    height: 26
+                                                    width: tabLbl.implicitWidth + 18
+                                                    radius: 13
+                                                    color: !active && scopeTabMA.containsMouse ? Pal.Palette.surfaceHover : "transparent"
+                                                    border.color: scopeTabBtn.activeFocus ? Pal.Palette.text : "transparent"
+                                                    border.width: scopeTabBtn.activeFocus ? 1.5 : 0
+                                                    C.LiquidBounce {
+                                                        id: scopeTabBounce
+                                                        hovered: !active && scopeTabMA.containsMouse
+                                                        pressed: scopeTabMA.pressed
+                                                        hoverScale: 1.06
+                                                        maxPull: 1.4
+                                                    }
+                                                    transform: [scopeTabBounce.scaleTransform, scopeTabBounce.translateTransform]
+                                                    Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+
+                                                    Keys.onReturnPressed: overlay.reminderScope = modelData.id
+                                                    Keys.onSpacePressed: overlay.reminderScope = modelData.id
+
+                                                    Text {
+                                                        id: tabLbl
+                                                        anchors.centerIn: parent
+                                                        text: modelData.label
+                                                        color: active ? overlay.accentHi : (scopeTabMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted)
+                                                        font.pixelSize: Theme.fs(10.5)
+                                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                                        font.weight: Font.DemiBold
+                                                    }
+
+                                                    MouseArea {
+                                                        id: scopeTabMA
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: overlay.reminderScope = modelData.id
+                                                    }
                                                 }
                                             }
                                         }
@@ -1382,7 +1498,16 @@ Scope {
                                                 : (plusMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill)
                                             border.color: plusBtn.activeFocus ? Pal.Palette.text : (hasText ? "transparent" : Pal.Palette.controlEdge)
                                             border.width: plusBtn.activeFocus ? 1.5 : (hasText ? 0 : 1)
+                                            C.LiquidBounce {
+                                                id: plusBounce
+                                                hovered: plusMA.containsMouse
+                                                pressed: plusMA.pressed
+                                                hoverScale: 1.12
+                                                maxPull: 1.4
+                                            }
+                                            transform: [plusBounce.scaleTransform, plusBounce.translateTransform]
                                             Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                            C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                                             Keys.onReturnPressed: overlay._submitQuickOrNext()
                                             Keys.onSpacePressed: overlay._submitQuickOrNext()
@@ -1500,7 +1625,16 @@ Scope {
                                         color: retMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                         border.color: retBtn.activeFocus ? overlay.effectiveAccent : (retMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge)
                                         border.width: retBtn.activeFocus ? 1.5 : 1
+                                        C.LiquidBounce {
+                                            id: retBounce
+                                            hovered: retMA.containsMouse
+                                            pressed: retMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.8
+                                        }
+                                        transform: [retBounce.scaleTransform, retBounce.translateTransform]
                                         Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 9; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Keys.onReturnPressed: overlay._saveOnReturn()
                                         Keys.onSpacePressed: overlay._saveOnReturn()
                                         Text {
@@ -1529,7 +1663,16 @@ Scope {
                                         color: setMA.containsMouse ? Qt.lighter(overlay.effectiveAccent, 1.12) : overlay.effectiveAccent
                                         border.color: setBtn.activeFocus ? Pal.Palette.text : "transparent"
                                         border.width: setBtn.activeFocus ? 1.5 : 0
+                                        C.LiquidBounce {
+                                            id: setBounce
+                                            hovered: setMA.containsMouse
+                                            pressed: setMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.8
+                                        }
+                                        transform: [setBounce.scaleTransform, setBounce.translateTransform]
                                         Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 9; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Keys.onReturnPressed: overlay._saveTimed()
                                         Keys.onSpacePressed: overlay._saveTimed()
                                         Text {
@@ -1599,6 +1742,14 @@ Scope {
                                                         color: modelData.done ? overlay.effectiveAccent : (remCheckMA.containsMouse ? Pal.Palette.surfaceHover : "transparent")
                                                         border.color: remCheckBtn.activeFocus ? Pal.Palette.text : (modelData.done || remCheckMA.containsMouse ? overlay.effectiveAccent : Pal.Palette.muted)
                                                         border.width: remCheckBtn.activeFocus ? 2 : 1.5
+                                                        C.LiquidBounce {
+                                                            id: remCheckBounce
+                                                            hovered: remCheckMA.containsMouse
+                                                            pressed: remCheckMA.pressed
+                                                            hoverScale: 1.14
+                                                            maxPull: 1.2
+                                                        }
+                                                        transform: [remCheckBounce.scaleTransform, remCheckBounce.translateTransform]
                                                         Behavior on color { ColorAnimation { duration: Theme.dur(110) } }
                                                         Keys.onReturnPressed: if (root.islandState) root.islandState.toggleReminderDone(modelData.id)
                                                         Keys.onSpacePressed: if (root.islandState) root.islandState.toggleReminderDone(modelData.id)
@@ -1637,6 +1788,15 @@ Scope {
                                                         color: kindMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                                         border.color: kindMA.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.controlEdge
                                                         border.width: 1
+                                                        C.LiquidBounce {
+                                                            id: kindBounce
+                                                            hovered: kindMA.containsMouse
+                                                            pressed: kindMA.pressed
+                                                            hoverScale: 1.08
+                                                            maxPull: 1.4
+                                                        }
+                                                        transform: [kindBounce.scaleTransform, kindBounce.translateTransform]
+                                                        Behavior on color { ColorAnimation { duration: Theme.dur(110) } }
                                                         Text {
                                                             id: kindLbl
                                                             anchors.centerIn: parent
@@ -1665,6 +1825,15 @@ Scope {
                                                     Rectangle {
                                                         width: 24; height: 24; radius: 8
                                                         color: delMA.containsMouse ? "#33f87171" : "transparent"
+                                                        C.LiquidBounce {
+                                                            id: delBounce
+                                                            hovered: delMA.containsMouse
+                                                            pressed: delMA.pressed
+                                                            hoverScale: 1.12
+                                                            maxPull: 1.4
+                                                        }
+                                                        transform: [delBounce.scaleTransform, delBounce.translateTransform]
+                                                        Behavior on color { ColorAnimation { duration: Theme.dur(110) } }
                                                         C.Icon {
                                                             anchors.centerIn: parent
                                                             width: 10; height: 10
@@ -1696,6 +1865,16 @@ Scope {
                                         color: clearDoneMA.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                                         border.color: Pal.Palette.controlEdge
                                         border.width: 1
+                                        C.LiquidBounce {
+                                            id: clearDoneBounce
+                                            hovered: clearDoneMA.containsMouse
+                                            pressed: clearDoneMA.pressed
+                                            hoverScale: 1.08
+                                            maxPull: 1.8
+                                        }
+                                        transform: [clearDoneBounce.scaleTransform, clearDoneBounce.translateTransform]
+                                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                        C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                                         Text {
                                             id: clearDoneTxt
                                             anchors.centerIn: parent

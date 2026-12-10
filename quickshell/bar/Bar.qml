@@ -205,12 +205,118 @@ PanelWindow {
     Rectangle {
         id: barBackground
         anchors.fill: parent
-        color: bar.islands ? "transparent" : (bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass)
         radius: bar.islands ? 0 : (bar.themeStore ? bar.themeStore.barRadius : 0)
         // Outline is drawn via barOutline Canvas so open panels morph the border seamlessly around them.
         border.width: 0
 
-        Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
+        // The bar's own fill colour, full alpha. Only the top edge of the screen is a real physical
+        // boundary; the bottom edge borders whatever content sits below (desktop or a window), which
+        // is visually "something entirely different" — so the fill dissolves into a soft morph band
+        // there instead of cutting off hard, and the gradient takes over from flat `color` entirely.
+        readonly property color fillBase: bar.islands ? Qt.rgba(0, 0, 0, 0) : (bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: barBackground.fillBase; Behavior on color { ColorAnimation { duration: Theme.dur(180) } } }
+            GradientStop { position: 0.74; color: barBackground.fillBase; Behavior on color { ColorAnimation { duration: Theme.dur(180) } } }
+            GradientStop { position: 1.0; color: Qt.rgba(barBackground.fillBase.r, barBackground.fillBase.g, barBackground.fillBase.b, 0.0); Behavior on color { ColorAnimation { duration: Theme.dur(180) } } }
+        }
+
+        // Morph bridge inside the unified bar directly above open panels: blends the bar's
+        // wallpaper-backed glass seamlessly into DropShape's morphColor so the seam never jumps.
+        Canvas {
+            id: barMorphBridge
+            anchors.fill: parent
+            z: 1
+            visible: !bar.islands && (barOutline.islandGapFrac > 0.01 || barOutline.perfGapFrac > 0.01 || barOutline.statusGapFrac > 0.01 || barOutline.notifGapFrac > 0.01)
+            readonly property color morphCol: Pal.Palette.glassMorph
+
+            onVisibleChanged: requestPaint()
+            onMorphColChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            Connections {
+                target: barOutline
+                function onIslandGapFracChanged() { barMorphBridge.requestPaint() }
+                function onPerfGapFracChanged() { barMorphBridge.requestPaint() }
+                function onStatusGapFracChanged() { barMorphBridge.requestPaint() }
+                function onNotifGapFracChanged() { barMorphBridge.requestPaint() }
+            }
+
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                if (!visible || width <= 2 || height <= 2) return
+                const W = width, H = height
+                const F = Theme.fillet
+                const gaps = []
+                if (barOutline.islandGapFrac > 0.01) {
+                    const half = (220 + F) * barOutline.islandGapFrac
+                    gaps.push([W / 2 - half, W / 2 + half])
+                }
+                if (barOutline.notifGapFrac > 0.01) {
+                    const halfN = (400 + F) * barOutline.notifGapFrac
+                    gaps.push([W / 2 - halfN, W / 2 + halfN])
+                }
+                if (barOutline.perfGapFrac > 0.01) {
+                    const l = bar.perfLeft - bar._sideMargin - F
+                    const r = l + 760 + 2 * F
+                    const c = (l + r) / 2
+                    const half = ((r - l) / 2) * barOutline.perfGapFrac
+                    gaps.push([c - half, c + half])
+                }
+                if (barOutline.statusGapFrac > 0.01) {
+                    const rm = Math.max(12, Math.min(300, bar.statusRight > 0 ? (bar.statusRight - F) : 12)) - bar._sideMargin
+                    const r = W - rm
+                    const l = r - 420 - 2 * F
+                    const c = (l + r) / 2
+                    const half = ((r - l) / 2) * barOutline.statusGapFrac
+                    gaps.push([c - half, c + half])
+                }
+
+                const cR = Math.round(morphCol.r * 255)
+                const cG = Math.round(morphCol.g * 255)
+                const cB = Math.round(morphCol.b * 255)
+                const cA = morphCol.a
+                // Compensate for barBackground's bottom fade (0.74..1.0) over open panels so the
+                // bar's bottom edge holds the exact same glass colour as the panel's top edge.
+                const vGrad = bar.atBottom
+                    ? ctx.createLinearGradient(0, H * 0.26, 0, 0)
+                    : ctx.createLinearGradient(0, H * 0.74, 0, H)
+                vGrad.addColorStop(0.0, "rgba(" + cR + "," + cG + "," + cB + ",0.0)")
+                vGrad.addColorStop(1.0, "rgba(" + cR + "," + cG + "," + cB + "," + cA.toFixed(4) + ")")
+
+                for (let i = 0; i < gaps.length; i++) {
+                    const gx0 = Math.max(0, gaps[i][0])
+                    const gx1 = Math.min(W, gaps[i][1])
+                    const gw = gx1 - gx0
+                    if (gw <= 2) continue
+
+                    // Draw vertical morph gradient, then feather left/right shoulders smoothly
+                    const hF = Math.min(F * 1.4, gw * 0.25)
+                    ctx.save()
+                    ctx.beginPath()
+                    ctx.rect(gx0, 0, gw, H)
+                    ctx.clip()
+
+                    ctx.globalCompositeOperation = "source-over"
+                    ctx.fillStyle = vGrad
+                    ctx.fillRect(gx0, 0, gw, H)
+
+                    ctx.globalCompositeOperation = "destination-out"
+                    const lMask = ctx.createLinearGradient(gx0, 0, gx0 + hF, 0)
+                    lMask.addColorStop(0.0, "rgba(0,0,0,1.0)")
+                    lMask.addColorStop(1.0, "rgba(0,0,0,0.0)")
+                    ctx.fillStyle = lMask
+                    ctx.fillRect(gx0, 0, hF, H)
+
+                    const rMask = ctx.createLinearGradient(gx1 - hF, 0, gx1, 0)
+                    rMask.addColorStop(0.0, "rgba(0,0,0,0.0)")
+                    rMask.addColorStop(1.0, "rgba(0,0,0,1.0)")
+                    ctx.fillStyle = rMask
+                    ctx.fillRect(gx1 - hF, 0, hF, H)
+                    ctx.restore()
+                }
+            }
+        }
 
         Canvas {
             id: barOutline
@@ -228,10 +334,10 @@ PanelWindow {
             property real statusGapFrac: bar.statusOpen ? 1.0 : 0.0
             property real notifGapFrac: bar.notifOpen ? 1.0 : 0.0
 
-            Behavior on islandGapFrac { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutCubic } }
-            Behavior on perfGapFrac { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutCubic } }
-            Behavior on statusGapFrac { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutCubic } }
-            Behavior on notifGapFrac { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutCubic } }
+            Behavior on islandGapFrac { NumberAnimation { duration: Theme.dur(140); easing.type: Easing.OutCubic } }
+            Behavior on perfGapFrac { NumberAnimation { duration: Theme.dur(140); easing.type: Easing.OutCubic } }
+            Behavior on statusGapFrac { NumberAnimation { duration: Theme.dur(140); easing.type: Easing.OutCubic } }
+            Behavior on notifGapFrac { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
 
             onEnabledOutlineChanged: requestPaint()
             onStrokeColorChanged: requestPaint()
@@ -344,14 +450,16 @@ PanelWindow {
         readonly property color capsuleEdge: Pal.Palette.liquidGlass
             ? Pal.Palette.glassEdge
             : Qt.rgba(1, 1, 1, bar.themeStore ? bar.themeStore.barBorder : 0)
-        readonly property int capsuleBorderW: (Pal.Palette.liquidGlass || (bar.themeStore && bar.themeStore.barBorder > 0)) ? 1 : 0
+        // The shader rim is the edge in liquid glass mode; a flat border would double it up.
+        readonly property int capsuleBorderW: Pal.Palette.liquidGlass ? 0 : ((bar.themeStore && bar.themeStore.barBorder > 0) ? 1 : 0)
 
         Rectangle {
             id: capPerf
             readonly property bool on: bar.islands && perfZone.visible
             x: rowL.x + perfZone.x - bar.islandPad; y: 4
             width: on ? perfZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
@@ -359,7 +467,8 @@ PanelWindow {
             readonly property bool on: bar.islands && workspaceZone.visible
             x: rowL.x + workspaceZone.x - bar.islandPad; y: 4
             width: on ? workspaceZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
@@ -367,7 +476,8 @@ PanelWindow {
             readonly property bool on: bar.islands && !bar.islandEnabled && titleZone.visible
             x: rowL.x + titleZone.x - bar.islandPad; y: 4
             width: on ? titleZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
@@ -375,7 +485,8 @@ PanelWindow {
             readonly property bool on: bar.islands && clockZone.visible
             x: rowL.x + clockZone.x - bar.islandPad; y: 4
             width: on ? clockZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
@@ -383,7 +494,8 @@ PanelWindow {
             readonly property bool on: bar.islands && statusZone.visible
             x: rowL.x + rightGroup.x + statusZone.x - bar.islandPad; y: 4
             width: on ? statusZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
         Rectangle {
@@ -391,7 +503,8 @@ PanelWindow {
             readonly property bool on: bar.islands && trayZone.visible
             x: rowL.x + rightGroup.x + trayZone.x - bar.islandPad; y: 4
             width: on ? trayZone.width + 2 * bar.islandPad : 0; height: on ? bar.zoneH : 0
-            radius: bar.islandRadius; color: bar.themeStore ? bar.themeStore.glassColor : Pal.Palette.glass
+            radius: bar.islandRadius; color: Pal.Palette.glass
+            C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
         }
 
@@ -412,11 +525,23 @@ PanelWindow {
                 implicitWidth: perfRow.childrenRect.width + 16
                 implicitHeight: bar.zoneH
                 radius: 8
-                color: perfMA.containsMouse || bar.perfOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094) : "transparent"
-                border.color: perfMA.containsMouse || bar.perfOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.149) : "transparent"
-                border.width: 1
+                color: perfMA.containsMouse || bar.perfOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, perfMA.pressed ? 0.05 : 0.03) : "transparent"
+                border.color: (!Pal.Palette.liquidGlass && (perfMA.containsMouse || bar.perfOpen)) ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.12) : "transparent"
+                border.width: Pal.Palette.liquidGlass ? 0 : 1
+                C.LiquidBounce {
+                    id: perfBounce
+                    hovered: perfMA.containsMouse
+                    pressed: perfMA.pressed
+                    hoverScale: 1.055
+                    pressScaleX: 0.97
+                    pressScaleY: 0.93
+                    impulse: 0.035
+                    maxPull: 1.6
+                }
+                transform: [perfBounce.scaleTransform, perfBounce.translateTransform]
                 Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                 Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass && (perfMA.containsMouse || bar.perfOpen); ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
 
                 Row {
                     id: perfRow
@@ -560,11 +685,20 @@ PanelWindow {
                         height: isPendingDelete ? 22
                               : (isDragTarget ? hugeH
                               : (isDragActive ? Math.max(pillHeight + 6, 20) : pillHeight))
-                        scale: isDragTarget ? 1.04 : 1.0
+                        C.LiquidBounce {
+                            id: wsBounce
+                            hovered: wsMA.containsMouse || isDragTarget
+                            pressed: wsMA.pressed
+                            hoverScale: 1.14
+                            pressScaleX: 0.94
+                            pressScaleY: 0.86
+                            impulse: 0.055
+                            maxPull: 1.4
+                        }
+                        transform: [wsBounce.scaleTransform, wsBounce.translateTransform]
                         anchors.verticalCenter: parent.verticalCenter
                         Behavior on width { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutBack } }
                         Behavior on height { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutBack } }
-                        Behavior on scale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutBack } }
 
                         // Standard workspace pill (see-through glowing orange when drag-targeted)
                         Rectangle {
@@ -609,6 +743,7 @@ PanelWindow {
                         }
 
                         MouseArea {
+                            id: wsMA
                             anchors.fill: parent
                             anchors.margins: -4
                             hoverEnabled: true
@@ -647,16 +782,26 @@ PanelWindow {
                     width: isDragTarget ? 58 : (isDragActive ? 24 : 20)
                     height: isDragTarget ? Math.max(24, bar.height - 2) : (isDragActive ? 24 : 20)
                     radius: height / 2
-                    scale: isDragTarget ? 1.04 : 1.0
+                    C.LiquidBounce {
+                        id: addWsBounce
+                        hovered: addMA.containsMouse || isDragTarget
+                        pressed: addMA.pressed
+                        hoverScale: 1.14
+                        pressScaleX: 0.94
+                        pressScaleY: 0.86
+                        impulse: 0.055
+                        maxPull: 1.4
+                    }
+                    transform: [addWsBounce.scaleTransform, addWsBounce.translateTransform]
                     anchors.verticalCenter: parent.verticalCenter
-                    color: isDragTarget ? Qt.rgba(0.984, 0.573, 0.235, 0.36) : (addMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.149) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071))
-                    border.color: isDragTarget ? "#fb923c" : (isDragActive ? Qt.rgba(0.984, 0.573, 0.235, 0.55) : (addMA.containsMouse ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133)))
-                    border.width: isDragTarget ? 2 : 1
+                    color: isDragTarget ? Qt.rgba(0.984, 0.573, 0.235, 0.36) : (addMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, addMA.pressed ? 0.07 : 0.05) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.03))
+                    border.color: isDragTarget ? "#fb923c" : (isDragActive ? Qt.rgba(0.984, 0.573, 0.235, 0.55) : (addMA.containsMouse ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.10)))
+                    border.width: isDragTarget ? 2 : ((Pal.Palette.liquidGlass && !isDragActive && !addMA.containsMouse) ? 0 : 1)
                     Behavior on width { NumberAnimation { duration: Theme.dur(200); easing.type: Easing.OutBack } }
                     Behavior on height { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutBack } }
-                    Behavior on scale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                     Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                    C.GlassHighlight { radius: addWsBtn.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.6; sheenStrength: 0.65 }
 
                     C.Icon {
                         anchors.centerIn: parent
@@ -838,11 +983,23 @@ PanelWindow {
                     implicitWidth: statusRow.childrenRect.width + 14
                     implicitHeight: bar.zoneH
                     radius: 8
-                    color: statusMA.containsMouse || bar.statusOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094) : "transparent"
-                    border.color: statusMA.containsMouse || bar.statusOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.149) : "transparent"
-                    border.width: 1
+                    color: statusMA.containsMouse || bar.statusOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, statusMA.pressed ? 0.05 : 0.03) : "transparent"
+                    border.color: (!Pal.Palette.liquidGlass && (statusMA.containsMouse || bar.statusOpen)) ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.12) : "transparent"
+                    border.width: Pal.Palette.liquidGlass ? 0 : 1
+                    C.LiquidBounce {
+                        id: statusBounce
+                        hovered: statusMA.containsMouse
+                        pressed: statusMA.pressed
+                        hoverScale: 1.055
+                        pressScaleX: 0.97
+                        pressScaleY: 0.93
+                        impulse: 0.035
+                        maxPull: 1.6
+                    }
+                    transform: [statusBounce.scaleTransform, statusBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                     Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                    C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass && (statusMA.containsMouse || bar.statusOpen); ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
 
                     Row {
                         id: statusRow
@@ -940,6 +1097,14 @@ PanelWindow {
                                 required property var modelData
                                 width: 20; height: 20
                                 anchors.verticalCenter: parent.verticalCenter
+                                C.LiquidBounce {
+                                    id: trayBounce
+                                    hovered: trayMA.containsMouse
+                                    pressed: trayMA.pressed
+                                    hoverScale: 1.16
+                                    maxPull: 1.5
+                                }
+                                transform: [trayBounce.scaleTransform, trayBounce.translateTransform]
 
                                 Image {
                                     anchors.centerIn: parent
@@ -953,6 +1118,7 @@ PanelWindow {
                                 }
 
                                 MouseArea {
+                                    id: trayMA
                                     anchors.fill: parent
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     hoverEnabled: true
@@ -980,16 +1146,23 @@ PanelWindow {
                     radius: 16
                     anchors.verticalCenter: parent.verticalCenter
                     color: setMA.containsMouse || bar.settingsOpen
-                           ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.22)
-                           : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
+                           ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, setMA.pressed ? 0.24 : 0.16)
+                           : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.03)
                     border.color: setMA.containsMouse || bar.settingsOpen
                                   ? (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent)
-                                  : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2)
-                    border.width: 1.5
-                    scale: setMA.containsMouse ? 1.08 : 1.0
-                    Behavior on scale { NumberAnimation { duration: Theme.dur(150); easing.type: Easing.OutBack } }
+                                  : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.12)
+                    border.width: (setMA.containsMouse || bar.settingsOpen) ? 1.5 : (Pal.Palette.liquidGlass ? 0 : 1)
+                    C.LiquidBounce {
+                        id: setBounce
+                        hovered: setMA.containsMouse
+                        pressed: setMA.pressed
+                        hoverScale: 1.12
+                        maxPull: 1.5
+                    }
+                    transform: [setBounce.scaleTransform, setBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                     Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+                    C.GlassHighlight { radius: 16; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
 
                     C.Icon {
                         anchors.centerIn: parent
@@ -1014,11 +1187,20 @@ PanelWindow {
                     id: powerBtn
                     implicitWidth: 28; implicitHeight: 28
                     radius: 14
-                    color: pwrMA.containsMouse || bar.powerOpen ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078)
+                    color: pwrMA.containsMouse || bar.powerOpen ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.03)
                     border.color: pwrMA.containsMouse || bar.powerOpen ? "#66e94560" : "transparent"
-                    border.width: 1
+                    border.width: (pwrMA.containsMouse || bar.powerOpen) ? 1 : 0
                     anchors.verticalCenter: parent.verticalCenter
+                    C.LiquidBounce {
+                        id: pwrBounce
+                        hovered: pwrMA.containsMouse
+                        pressed: pwrMA.pressed
+                        hoverScale: 1.12
+                        maxPull: 1.5
+                    }
+                    transform: [pwrBounce.scaleTransform, pwrBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                    C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
 
                     C.Icon {
                         anchors.centerIn: parent

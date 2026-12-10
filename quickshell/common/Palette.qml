@@ -36,7 +36,11 @@ QtObject {
 
     // ── Glass surfaces: base colour plus the configured opacity ──────────────
     readonly property bool liquidGlass: store ? store.surfaceStyle === "liquid" : false
+    readonly property color barBaseRgb: store ? store.barBase : Theme.glass
     readonly property color glass: store ? store.glassColor : Theme.glass
+    // Morph bridge colour shared by the bar's bottom seam and the top edge of drop-down panels:
+    // matches `glass` 1:1 so the bar and panel meet seamlessly at the exact same colour.
+    readonly property color glassMorph: glass
     readonly property color dockGlass: store ? store.dockGlass : Theme.dockGlass
     readonly property color dockTip: Qt.rgba(dockBaseRgb.r, dockBaseRgb.g, dockBaseRgb.b, liquidGlass ? 0.35 : 0.9)
     readonly property color dockBaseRgb: store ? store.dockBase : Theme.dockGlass
@@ -55,3 +59,4 @@ QtObject {
     readonly property color dockRule: Qt.rgba(ink.r, ink.g, ink.b, liquidGlass ? 0.14 : 0.15)
     readonly property color dockDot: Qt.rgba(ink.r, ink.g, ink.b, 0.91)
 }
+

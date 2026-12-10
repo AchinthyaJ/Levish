@@ -1,7 +1,7 @@
 {
   "theme": {
     "accent": "#fb923c",
-    "opacity": 0.15,
+    "opacity": 0.12,
     "radius": 28,
     "font_family": "JetBrains Mono",
     "preset": "Tokyo Night",
@@ -20,7 +20,7 @@
     "show_temp": true,
     "show_perf": true,
     "side_margin": 0,
-    "radius": 11,
+    "radius": 0,
     "position": "top",
     "border": 0.12,
     "gap": 0,
@@ -32,7 +32,7 @@
     "auto_hide": true,
     "margin": 20,
     "monitor": "",
-    "opacity": 0.15
+    "opacity": 0.12
   },
   "launcher": {
     "default_view": "list",
@@ -64,7 +64,7 @@
   },
   "config_version": 1,
   "settings": {
-    "last_page": "appearance"
+    "last_page": "lock"
   },
   "palette": {
     "window": "#1c1511",

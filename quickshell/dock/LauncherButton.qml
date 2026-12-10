@@ -36,8 +36,18 @@ Item {
         border.color: Pal.Palette.dockEdge
         border.width: 1
         transformOrigin: Item.Center
-        scale: hover.containsMouse ? zoom : 1
-        Behavior on scale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+        C.LiquidBounce {
+            id: tileBounce
+            trackHover: false
+            hovered: hover.containsMouse
+            pressed: hover.pressed
+            hoverScale: btn.zoom
+            pressScaleX: 0.96
+            pressScaleY: 0.88
+            impulse: 0.055
+            maxPull: 0
+        }
+        transform: [tileBounce.scaleTransform, tileBounce.translateTransform]
         Behavior on color { ColorAnimation { duration: Theme.dur(160) } }
 
         C.Icon {

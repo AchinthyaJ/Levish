@@ -231,6 +231,16 @@ Flickable {
                             color: rndMa.containsMouse ? Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.28) : Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.15)
                             border.color: page.accent
                             border.width: 1
+                            C.LiquidBounce {
+                                id: rndBounce
+                                hovered: rndMa.containsMouse
+                                pressed: rndMa.pressed
+                                hoverScale: 1.07
+                                maxPull: 1.8
+                            }
+                            transform: [rndBounce.scaleTransform, rndBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                            C.GlassHighlight { radius: 7; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                             Row {
                                 id: rndRow
@@ -267,6 +277,16 @@ Flickable {
                             color: refMa.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                             border.color: Pal.Palette.controlEdge
                             border.width: 1
+                            C.LiquidBounce {
+                                id: refBounce
+                                hovered: refMa.containsMouse
+                                pressed: refMa.pressed
+                                hoverScale: 1.07
+                                maxPull: 1.8
+                            }
+                            transform: [refBounce.scaleTransform, refBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                            C.GlassHighlight { radius: 7; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                             Row {
                                 id: refRow
@@ -476,6 +496,15 @@ Flickable {
                             color: chipMa.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill
                             border.color: page.customFolder === modelData.path ? page.accent : Pal.Palette.controlEdge
                             border.width: 1
+                            C.LiquidBounce {
+                                id: chipBounce
+                                hovered: chipMa.containsMouse
+                                pressed: chipMa.pressed
+                                hoverScale: 1.07
+                                maxPull: 1.6
+                            }
+                            transform: [chipBounce.scaleTransform, chipBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
 
                             Text {
                                 id: chipText
@@ -532,6 +561,15 @@ Flickable {
                             color: selected ? Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22) : (catMa.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill)
                             border.color: selected ? page.accent : Pal.Palette.controlEdge
                             border.width: 1
+                            C.LiquidBounce {
+                                id: catBounce
+                                hovered: catMa.containsMouse
+                                pressed: catMa.pressed
+                                hoverScale: 1.07
+                                maxPull: 1.6
+                            }
+                            transform: [catBounce.scaleTransform, catBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
 
                             Text {
                                 id: catLabel
@@ -613,8 +651,22 @@ Flickable {
                         clip: true
 
                         Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
-                        Behavior on scale { NumberAnimation { duration: Theme.dur(120) } }
-                        scale: cardMa.containsMouse ? 1.02 : 1.0
+                        z: cardMa.containsMouse ? 2 : 0
+                        C.LiquidBounce {
+                            id: wallThumbBounce
+                            hovered: cardMa.containsMouse
+                            pressed: cardMa.pressed
+                            hoverScale: 1.025
+                            pressScaleX: 0.99
+                            pressScaleY: 0.96
+                            impulse: 0.015
+                            maxPull: 1.2
+                            springX: 3.3
+                            springY: 2.7
+                            dampingX: 0.35
+                            dampingY: 0.33
+                        }
+                        transform: [wallThumbBounce.scaleTransform, wallThumbBounce.translateTransform]
 
                         // Wallpaper Image
                         Image {

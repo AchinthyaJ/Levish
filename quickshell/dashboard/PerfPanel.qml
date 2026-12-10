@@ -42,7 +42,7 @@ PanelWindow {
         id: body
         anchors.fill: parent
         opacity: panel.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.dur(240); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
         // Grow from the island: start narrow (island width) and short, scale up to full size.
         transform: Scale {
@@ -50,8 +50,8 @@ PanelWindow {
             origin.y: 0
             xScale: panel.open ? 1 : Math.max(0.2, panel.anchorWidth / (panel.bodyW + 2 * panel.flt))
             yScale: panel.open ? 1 : 0.3
-            Behavior on xScale { NumberAnimation { duration: Theme.dur(320); easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: Theme.dur(320); easing.type: Easing.OutCubic } }
+            Behavior on xScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
+            Behavior on yScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
         }
 
         // Floating: a rounded glass card. Unified: the shape that flows out of the bar.
@@ -61,7 +61,8 @@ PanelWindow {
             radius: 22
             color: Pal.Palette.glass
             border.color: Pal.Palette.glassEdge
-            border.width: 1
+            border.width: Pal.Palette.liquidGlass ? 0 : 1
+            C.GlassHighlight { radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
         }
         C.DropShape {
             visible: !panel.floating
@@ -70,6 +71,7 @@ PanelWindow {
             radius: Theme.dropRadius
             fillColor: Pal.Palette.glass
             edgeColor: Pal.Palette.glassEdge
+            morphColor: Pal.Palette.glassMorph
         }
 
         // The whole panel is one hover target, so moving within it never closes it.
@@ -162,7 +164,7 @@ PanelWindow {
                             spacing: 6
                             Rectangle {
                                 width: ramTag.implicitWidth + 10; height: 16; radius: 5
-                                color: "transparent"
+                                color: Pal.Palette.liquidGlass ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.10) : "transparent"
                                 border.color: Pal.Palette.accent; border.width: 1
                                 Text {
                                     id: ramTag

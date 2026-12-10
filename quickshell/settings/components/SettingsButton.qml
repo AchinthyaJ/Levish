@@ -15,6 +15,17 @@ Rectangle {
     border.color: danger ? Theme.dangerEdge : Pal.Palette.controlEdge
     border.width: 1
 
+    Pal.LiquidBounce {
+        id: btnBounce
+        hovered: ma.containsMouse
+        pressed: ma.pressed
+        hoverScale: 1.07
+        maxPull: 1.8
+    }
+    transform: [btnBounce.scaleTransform, btnBounce.translateTransform]
+    Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+    Pal.GlassHighlight { radius: b.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+
     Text {
         id: label
         anchors.centerIn: parent

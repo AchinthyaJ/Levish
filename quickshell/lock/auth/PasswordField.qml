@@ -132,6 +132,15 @@ Rectangle {
             radius: width / 2
             color: eyeMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.125) : "transparent"
             visible: root.pam && root.pam.buffer.length > 0
+            C.LiquidBounce {
+                id: eyeBounce
+                hovered: eyeMA.containsMouse
+                pressed: eyeMA.pressed
+                hoverScale: 1.12
+                maxPull: 1.4
+            }
+            transform: [eyeBounce.scaleTransform, eyeBounce.translateTransform]
+            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
 
             C.Icon {
                 anchors.centerIn: parent
@@ -160,6 +169,14 @@ Rectangle {
                    : (submitMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.157) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094))
 
             Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+            C.LiquidBounce {
+                id: submitBounce
+                hovered: submitMA.containsMouse
+                pressed: submitMA.pressed
+                hoverScale: 1.10
+                maxPull: 1.6
+            }
+            transform: [submitBounce.scaleTransform, submitBounce.translateTransform]
 
             C.Icon {
                 anchors.centerIn: parent

@@ -342,22 +342,28 @@ Canvas {
             else ctx.stroke()
         } else if (kind === "power") {
             const lw = ctx.lineWidth
-            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.2)
+            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.3)
             ctx.beginPath()
-            ctx.arc(12, 12.6, 7.8, -Math.PI / 2 + 0.54, -Math.PI / 2 - 0.54 + 2 * Math.PI, false)
+            ctx.arc(12, 12.8, 7.8, -Math.PI / 2 + 0.56, -Math.PI / 2 - 0.56 + 2 * Math.PI, false)
             ctx.stroke()
-            secondary(() => seg(12, 3, 12, 11.4))
+            secondary(() => seg(12, 2.8, 12, 11.4))
             ctx.lineWidth = lw
         } else if (kind === "restart" || kind === "refresh") {
             const r = 7.6, lw = ctx.lineWidth
-            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.15)
+            if (hierarchical) ctx.lineWidth = Math.max(lw, 2.25)
             ctx.beginPath()
-            ctx.arc(12, 12, r, -Math.PI * 0.42, Math.PI * 1.25, false)
+            ctx.arc(12, 12, r, -Math.PI * 0.42, Math.PI * 1.28, false)
             ctx.stroke()
             const tipAng = -Math.PI * 0.42
             const tx = 12 + Math.cos(tipAng) * r
             const ty = 12 + Math.sin(tipAng) * r
-            chevronTip(tx, ty, tipAng - Math.PI * 0.5 + 0.25, 4.0)
+            const dir = tipAng - Math.PI * 0.5 + 0.22
+            // Filled rounded triangle arrowhead for a crisp modern look
+            poly([
+                [tx + Math.cos(dir) * 2.2, ty + Math.sin(dir) * 2.2],
+                [tx - Math.cos(dir - 0.72) * 4.4, ty - Math.sin(dir - 0.72) * 4.4],
+                [tx - Math.cos(dir + 0.72) * 4.4, ty - Math.sin(dir + 0.72) * 4.4]
+            ], true, 1.1)
             ctx.lineWidth = lw
         } else if (kind === "gear") {
             const teeth = 8, rOut = 9.7, rIn = 7.1
@@ -502,15 +508,23 @@ Canvas {
         } else if (kind === "dock") {
             rrect(3.2, 4, 17.6, 16, 2.8); ctx.stroke()
             rrect(6, 14.6, 12, 2.8, 1.4); ctx.stroke()
-        } else if (kind === "bell") {
+        } else if (kind === "bell" || kind === "bellOff") {
             ctx.beginPath()
             ctx.moveTo(5, 16.5)
             ctx.quadraticCurveTo(6.4, 15, 6.4, 10.5)
             ctx.arc(12, 10.5, 5.6, Math.PI, 0, false)
             ctx.quadraticCurveTo(17.6, 15, 19, 16.5)
             ctx.closePath()
-            ctx.stroke()
-            ctx.beginPath(); ctx.arc(12, 18.8, 1.9, 0.15, Math.PI - 0.15, false); ctx.stroke()
+            if (hierarchical) {
+                ctx.fill()
+                secondary(() => {
+                    ctx.beginPath(); ctx.arc(12, 18.8, 1.9, 0.15, Math.PI - 0.15, false); ctx.stroke()
+                })
+            } else {
+                ctx.stroke()
+                ctx.beginPath(); ctx.arc(12, 18.8, 1.9, 0.15, Math.PI - 0.15, false); ctx.stroke()
+            }
+            if (kind === "bellOff") maskedSlash(3.5, 3.5, 20.5, 20.5)
         } else if (kind === "sliders") {
             seg(3.5, 7, 20.5, 7); dot(9, 7, 2.0)
             seg(3.5, 12, 20.5, 12); dot(15.5, 12, 2.0)

@@ -94,7 +94,8 @@ PanelWindow {
         radius: 16
         color: Pal.Palette.glass
         border.color: Pal.Palette.glassEdge
-        border.width: 1
+        border.width: Pal.Palette.liquidGlass ? 0 : 1
+        C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
         opacity: powerWin.open ? 1 : 0
         scale: powerWin.open ? 1 : 0.95
         Behavior on opacity { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
@@ -114,13 +115,25 @@ PanelWindow {
                     required property int index
 
                     Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: 10
+                    implicitHeight: 38
+                    radius: 12
                     readonly property bool isSelected: powerWin.selectedIndex === index || rowMA.containsMouse
                     color: isSelected ? (modelData.hot ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133)) : "transparent"
                     border.color: isSelected ? (modelData.hot ? "#66e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2)) : "transparent"
                     border.width: 1
+                    C.LiquidBounce {
+                        id: rowBounce
+                        hovered: isSelected
+                        pressed: rowMA.pressed
+                        hoverScale: 1.035
+                        pressScaleX: 0.98
+                        pressScaleY: 0.94
+                        impulse: 0.032
+                        maxPull: 1.8
+                    }
+                    transform: [rowBounce.scaleTransform, rowBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                    C.GlassHighlight { radius: 12; active: Pal.Palette.liquidGlass && rowItem.isSelected; ink: Pal.Palette.ink }
 
                     RowLayout {
                         anchors.fill: parent
@@ -147,10 +160,12 @@ PanelWindow {
 
                         // Icon
                         C.Icon {
-                            width: 16; height: 16
+                            Layout.preferredWidth: 19; Layout.preferredHeight: 19
+                            stroke: 2.0
                             kind: modelData.icon
                             hierarchical: true
-                            tint: modelData.hot ? "#f0708a" : (rowItem.isSelected ? Pal.Palette.accent : Pal.Palette.text)
+                            secondaryOpacity: 0.68
+                            tint: String(modelData.hot ? "#f0708a" : (rowItem.isSelected ? Pal.Palette.accent : Pal.Palette.text))
                         }
 
                         // Label

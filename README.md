@@ -10,19 +10,21 @@ Version **1.0.0**. See [CHANGELOG.md](CHANGELOG.md) for what is in this release.
 
 | Area | What you get |
 |---|---|
-| **Top bar** | Floating islands: system performance (CPU, memory, GPU, temperature), workspace dots with real-window & title drag-to-workspace, centered Live Bar, clock with optional date and seconds, and status indicators for network, Bluetooth, audio, brightness and battery. System tray icons with menus drawn in the Levish style. |
+| **Liquid Glass & Motion** | Switchable **Liquid Glass** and **Classic** surface styles. Liquid Glass pairs GLSL specular rim highlights (`glass.frag`) and refractive slider lenses (`liquid_lens.frag`) with spring-physics bounce and subtle whitish hover glows on buttons and cards (honouring reduced-motion settings). |
+| **Top bar** | Floating islands or unified bar: system performance (CPU, memory, GPU, temperature), workspace dots with real-window & title drag-to-workspace, centered Live Bar, clock with optional date and seconds, and status indicators for network, Bluetooth, audio, brightness and battery. System tray icons with menus drawn in the Levish style. |
 | **Live Bar** | Centered morphing pill & expandable overlay anchored to the focused app: per-app PipeWire volume capsule slider, MPRIS media player with seek bar and marquee title, per-app usage timer & Pomodoro ring, natural-language per-app reminders (`in 20 min stretch`, `on return`) with sound + shaking bell, and inline notification action buttons. |
 | **Performance panel** | CPU, memory, GPU, storage, and network upload and download, with a network graph. Opens from the bar or with a keybind. |
-| **Control center** | Wi-Fi (scan, connect), Bluetooth (power, devices, pair and connect), volume and mute, brightness, power profiles, media controls, and Lock, Sleep and Restart. |
+| **Control center** | Quick-settings tiles (Wi-Fi scan/connect, Bluetooth pairing/devices, Night Light, Do Not Disturb), refractive volume and brightness sliders, instant power-profile switcher (`Saver` / `Balanced` / `Performance`), media controls, and Lock, Sleep, Restart and Power actions. |
+| **Workspaces** | Interactive carousel overlay (`SUPER + Tab`) with live window layout previews, quick switching, and a new-workspace card. |
 | **Power menu** | Lock, Suspend, Restart, Shutdown, Logout. |
 | **Dock** | Pinned and running applications, running indicators, and optional auto-hide that reveals when the pointer reaches the bottom edge. Drag pinned apps to reorder them. Right-click an app for its own actions (such as New Window or New Private Window), Quit, and Keep or Remove in dock. |
-| **Launcher** | Grid or list view. Searches installed desktop applications and recent apps. Pinning is kept in `config/pinned-apps.json`. |
+| **Launcher** | Grid or list view with category chips. Searches installed desktop applications and recent apps. Pinning is kept in `config/pinned-apps.json`. |
 | **Notifications** | Popups at a chosen screen corner with actions, expiry and hover-to-pause, plus a do-not-disturb switch and a history of the last 100 notifications. |
 | **On-screen display** | Volume, mute, brightness and keyboard-layout changes, shown briefly. |
 | **Wallpaper** | Applies images through hyprpaper, scans chosen folders, optional automatic rotation, and fit modes (cover, contain, stretch, tile). |
 | **Clipboard history** | Opt-in. Text only, kept in memory, cleared when the shell restarts. Pin items, delete them, and copy them back. |
 | **Night light and caffeine** | Night light through hyprsunset with a colour temperature setting. Caffeine keeps the screen from idling. |
-| **Lock screen** | hyprlock with a generated Levish look (four layouts). Authentication is hyprlock's own PAM. Optional auto-lock after idle and lock before sleep. |
+| **Lock screen** | hyprlock with a generated Levish look (four layouts) and optional Liquid Glass status widgets (battery, media, network, weather). Authentication is hyprlock's own PAM. Optional auto-lock after idle and lock before sleep. |
 | **Settings** | A separate settings window with an overview, a page per area, and a search that reaches individual settings. Keyboard navigation through the sidebar and results. Read-only views of Hyprland keybinds and monitors. |
 
 Everything is configurable in Settings, and the settings are stored in one file (see [docs/CONFIGURATION.md](docs/CONFIGURATION.md)).
@@ -30,6 +32,18 @@ Everything is configurable in Settings, and the settings are stored in one file 
 ---
 
 ## Screenshots
+
+**Liquid Glass — Performance panel, Control Center & Dock**
+
+![Liquid Glass Performance panel and Control Center](screenshots/glass-perf-cc.png)
+
+**Liquid Glass — Live Bar & Dock**
+
+![Liquid Glass Live Bar](screenshots/glass-live-bar.png)
+
+**Liquid Glass — Application launcher**
+
+![Liquid Glass Application launcher](screenshots/glass-launcher-toggled.png)
 
 **Top bar**
 
@@ -215,6 +229,7 @@ windowrulev2 = center, title:^Levish Settings$
 | `togglePowerMenu` | Opens or closes the power menu |
 | `toggleSettings` | Opens or closes Levish Settings |
 | `toggleWorkspaceOverlay` | Opens or closes the workspace overview overlay |
+| `openWorkspaceOverlay` / `closeWorkspaceOverlay` | Explicitly opens or closes the workspace overview overlay |
 | `workspaceNext` / `workspacePrev` | Switches to the next or previous workspace and shows the workspace overlay |
 | `toggleDock` | Shows or hides the dock (saved to the config) |
 | `brightnessUp` / `brightnessDown` | Raises or lowers the display brightness by 5 % |
@@ -310,12 +325,13 @@ Clipboard history and the notification history are held in memory. Nothing from 
 ```
 backend/        Python backend: metrics, battery, Wi-Fi, Bluetooth, audio, MPRIS, brightness,
                 power actions, Hyprland IPC, application list
-quickshell/     QML shell: shell.qml (entry point), bar/, dock/, launcher/, controls/ (Control
-                Center), dashboard/ (performance panel), settings/, osd/, notifications/,
-                clipboard/, wallpaper/, lock/, session/, hypr/, common/ (theme and config store)
+quickshell/     QML shell: shell.qml (entry point), bar/, dock/, launcher/, island/ (Live Bar),
+                workspaces/, controls/ (Control Center & glass controls), dashboard/ (performance panel),
+                settings/, osd/, notifications/, audio/, clipboard/, wallpaper/, lock/, session/,
+                hypr/, common/ (theme store, GLSL glass shaders, spring bounce physics)
 config/         config.json (settings) and pinned-apps.json
 scripts/        launch, stop, reload, dev, levish-ipc, lock-screen helper scripts
-tests/          Python unit tests (python3 -m unittest discover -s tests)
+tests/          Python and Node.js unit tests
 docs/           Configuration reference and the development feature audit
 screenshots/    Images used in this README
 install.sh      Installer for Arch-based systems
@@ -323,7 +339,12 @@ LICENSE         MIT license
 VERSION         Release version (kept in step with quickshell/common/Version.js)
 ```
 
-Run the tests with `python3 -m unittest discover -s tests -p "test_*.py"`.
+Run the tests with:
+
+```bash
+node --test tests/
+python3 -m unittest discover -s tests -p "test_*.py"
+```
 
 ---
 

@@ -29,7 +29,7 @@ FloatingWindow {
     implicitWidth: 980
     implicitHeight: 660
     minimumSize: Qt.size(640, 520)
-    color: Pal.Palette.liquidGlass ? "transparent" : Pal.Palette.window
+    color: Pal.Palette.window
 
     // Below this width the sidebar collapses to an icon rail, so pages keep room for their controls.
     readonly property bool compact: width < 820
@@ -167,9 +167,7 @@ FloatingWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Pal.Palette.liquidGlass
-            ? Qt.rgba(Pal.Palette.window.r, Pal.Palette.window.g, Pal.Palette.window.b, 0.16)
-            : Pal.Palette.window
+        color: Pal.Palette.window
         focus: win.open
         Keys.onEscapePressed: win.closeRequested()
         Keys.onUpPressed: win.moveNav(-1)
@@ -185,31 +183,42 @@ FloatingWindow {
             Rectangle {
                 Layout.preferredWidth: win.sidebarWidth
                 Layout.fillHeight: true
-                color: Pal.Palette.liquidGlass
-                    ? Qt.rgba(Pal.Palette.sidebar.r, Pal.Palette.sidebar.g, Pal.Palette.sidebar.b, 0.12)
-                    : Pal.Palette.sidebar
+                color: Pal.Palette.sidebar
 
                 Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: Pal.Palette.surfaceEdge }
 
                 ColumnLayout {
                     anchors { fill: parent; margins: win.compact ? 10 : 16 }
-                    spacing: 6
+                    spacing: 8
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.bottomMargin: 10
-                        spacing: 10
+                        Layout.bottomMargin: 8
+                        spacing: 11
                         Rectangle {
-                            width: 34; height: 34; radius: 11
-                            color: Pal.Palette.iconTile
-                            border.color: win.accent; border.width: 1
-                            C.Icon { anchors.centerIn: parent; width: 18; height: 18; kind: "gear"; tint: win.accent }
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: 38; Layout.preferredHeight: 38
+                            radius: 12
+                            color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.06)
+                            border.color: Qt.rgba(win.accent.r, win.accent.g, win.accent.b, 0.45)
+                            border.width: 1
+                            C.GlassHighlight { radius: 12; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false; rimStrength: 0.9 }
+                            Image {
+                                anchors.centerIn: parent
+                                width: 26; height: 26
+                                source: Qt.resolvedUrl("logo.png")
+                                sourceSize.width: 64; sourceSize.height: 64
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                mipmap: true
+                                asynchronous: true
+                            }
                         }
                         ColumnLayout {
-                            spacing: 0
+                            spacing: 1
                             visible: !win.compact
-                            Text { text: "Settings"; color: Pal.Palette.text; font.pixelSize: Theme.fs(15); font.weight: Font.Bold }
-                            Text { text: "Levish"; color: Pal.Palette.muted; font.pixelSize: Theme.fs(10) }
+                            Text { text: "Levish"; color: Pal.Palette.text; font.pixelSize: Theme.fs(15); font.weight: Font.Bold }
+                            Text { text: "Settings"; color: Pal.Palette.muted; font.pixelSize: Theme.fs(11) }
                         }
                     }
 
@@ -217,24 +226,66 @@ FloatingWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         visible: !win.compact
-                        height: 32; radius: 9
-                        color: Pal.Palette.controlFill
+                        height: 34; radius: 10
+                        color: search.activeFocus
+                            ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.09)
+                            : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.06)
                         border.color: search.activeFocus ? win.accent : Pal.Palette.controlEdge
-                        TextField {
-                            id: search
-                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                            placeholderText: "Search settings"
-                            placeholderTextColor: Pal.Palette.muted
-                            color: Pal.Palette.text
-                            font.pixelSize: Theme.fs(12)
-                            background: Item {}
-                            text: win.query
-                            onTextChanged: win.query = text
-                            Keys.onEscapePressed: { if (text !== "") text = ""; else win.closeRequested() }
-                            // Enter opens the highlighted result. Handled here and stopped, so it never fires twice.
-                            Keys.onReturnPressed: (event) => { win.openNav(); event.accepted = true }
-                            Keys.onEnterPressed: (event) => { win.openNav(); event.accepted = true }
-                            // Enter opens the first result, so search works from the keyboard alone.
+                        border.width: search.activeFocus ? 1.5 : 1
+                        Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                            spacing: 7
+                            C.Icon {
+                                width: 14; height: 14
+                                kind: "search"
+                                tint: search.activeFocus ? win.accent : Pal.Palette.muted
+                            }
+                            TextField {
+                                id: search
+                                Layout.fillWidth: true
+                                placeholderText: "Search settings"
+                                placeholderTextColor: Pal.Palette.muted
+                                color: Pal.Palette.text
+                                font.pixelSize: Theme.fs(12)
+                                background: Item {}
+                                text: win.query
+                                onTextChanged: win.query = text
+                                Keys.onEscapePressed: { if (text !== "") text = ""; else win.closeRequested() }
+                                // Enter opens the highlighted result. Handled here and stopped, so it never fires twice.
+                                Keys.onReturnPressed: (event) => { win.openNav(); event.accepted = true }
+                                Keys.onEnterPressed: (event) => { win.openNav(); event.accepted = true }
+                                // Enter opens the first result, so search works from the keyboard alone.
+                            }
+                            Rectangle {
+                                visible: search.text !== ""
+                                width: 20; height: 20; radius: 10
+                                color: clearSearchMa.containsMouse ? Pal.Palette.surfaceHover : "transparent"
+                                C.LiquidBounce {
+                                    id: clearSearchBounce
+                                    hovered: clearSearchMa.containsMouse
+                                    pressed: clearSearchMa.pressed
+                                    hoverScale: 1.12
+                                    maxPull: 1.2
+                                }
+                                transform: [clearSearchBounce.scaleTransform, clearSearchBounce.translateTransform]
+                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.Icon {
+                                    anchors.centerIn: parent
+                                    width: 10; height: 10
+                                    kind: "close"
+                                    tint: clearSearchMa.containsMouse ? Pal.Palette.text : Pal.Palette.muted
+                                }
+                                MouseArea {
+                                    id: clearSearchMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { search.text = ""; search.forceActiveFocus() }
+                                }
+                            }
                         }
                     }
 
@@ -262,7 +313,8 @@ FloatingWindow {
 
                         ColumnLayout {
                             id: navCol
-                            width: navFlick.width
+                            width: navFlick.width - 4
+                            x: 2
                             spacing: 6
 
                         Repeater {
@@ -271,14 +323,28 @@ FloatingWindow {
                                 required property var modelData
                                 required property int index
                                 Layout.fillWidth: true
-                                implicitHeight: 36; radius: 9
+                                implicitHeight: 36; radius: 10
                                 readonly property bool selected: win.query.trim() === "" && win.currentId === modelData.id
                                 // Keyboard focus ring: the entry Up/Down has reached.
                                 readonly property bool keyFocus: index === win.navIndex
-                                color: selected ? Qt.rgba(win.accent.r, win.accent.g, win.accent.b, 0.16)
-                                     : (keyFocus || navMa.containsMouse ? Pal.Palette.controlFill : "transparent")
-                                border.width: keyFocus && !selected ? 1 : 0
-                                border.color: win.accent
+                                color: selected ? Qt.rgba(win.accent.r, win.accent.g, win.accent.b, 0.18)
+                                     : (keyFocus || navMa.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.08) : "transparent")
+                                border.width: keyFocus && !selected ? 1 : (selected ? 1 : 0)
+                                border.color: keyFocus && !selected ? win.accent : Qt.rgba(win.accent.r, win.accent.g, win.accent.b, 0.32)
+                                C.LiquidBounce {
+                                    id: navBounce
+                                    hovered: navMa.containsMouse
+                                    pressed: navMa.pressed
+                                    hoverScale: 1.03
+                                    pressScaleX: 0.98
+                                    pressScaleY: 0.95
+                                    impulse: 0.018
+                                    maxPull: 1.0
+                                }
+                                transform: [navBounce.scaleTransform, navBounce.translateTransform]
+                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.dur(120) } }
+                                C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass && (selected || navMa.containsMouse); ink: Pal.Palette.ink }
                                 Rectangle {
                                     visible: parent.selected
                                     width: 3; height: 18; radius: 2
@@ -288,12 +354,12 @@ FloatingWindow {
                                 RowLayout {
                                     anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                                     spacing: 10
-                                    C.Icon { width: 16; height: 16; kind: modelData.icon; tint: selected ? win.accent : Pal.Palette.muted }
+                                    C.Icon { width: 16; height: 16; kind: modelData.icon; tint: selected ? win.accent : (navMa.containsMouse ? Pal.Palette.text : Pal.Palette.muted) }
                                     Text {
                                         Layout.fillWidth: true
                                         visible: !win.compact
                                         text: modelData.isSetting ? modelData.title + "  ·  " + modelData.page : modelData.title
-                                        color: selected ? Pal.Palette.text : Pal.Palette.muted
+                                        color: selected ? Pal.Palette.text : (navMa.containsMouse ? Pal.Palette.text : Pal.Palette.muted)
                                         font.pixelSize: Theme.fs(13)
                                         font.weight: selected ? Font.DemiBold : Font.Normal
                                         elide: Text.ElideRight

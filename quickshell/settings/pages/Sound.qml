@@ -185,9 +185,18 @@ Flickable {
                                     height: 24
                                     width: Math.max(64, chipText.implicitWidth + 16)
                                     radius: 7
-                                    color: chosen ? Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22) : Pal.Palette.controlFill
+                                    color: chosen ? Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.22) : (chipMa.containsMouse ? Pal.Palette.surfaceHover : Pal.Palette.controlFill)
                                     border.color: chosen ? page.accent : Pal.Palette.controlEdge
                                     border.width: 1
+                                    Pal.LiquidBounce {
+                                        id: soundChipBounce
+                                        hovered: chipMa.containsMouse
+                                        pressed: chipMa.pressed
+                                        hoverScale: 1.07
+                                        maxPull: 1.6
+                                    }
+                                    transform: [soundChipBounce.scaleTransform, soundChipBounce.translateTransform]
+                                    Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
                                     Text {
                                         id: chipText
                                         anchors.centerIn: parent
@@ -196,7 +205,9 @@ Flickable {
                                         font.pixelSize: Theme.fs(11)
                                     }
                                     MouseArea {
+                                        id: chipMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             const target = chip.modelData.name === "" ? null

@@ -8,7 +8,7 @@ import "../common" as C
 import "../common/Theme.js" as Theme
 import "../common" as Pal
 
-Rectangle {
+GlassCard {
     id: card
     property var media: ({ player: "", playing: false, title: "", artist: "", art_url: "" })
 
@@ -16,10 +16,7 @@ Rectangle {
     signal action(string name)
 
     visible: card.media.player !== ""
-    radius: 20
-    color: Pal.Palette.card
-    border.color: Pal.Palette.cardEdge
-    border.width: 1
+    tint: 0.32
     implicitHeight: 80
 
     RowLayout {
@@ -58,35 +55,15 @@ Rectangle {
             }
         }
 
-        // Transport controls
-        Row {
-            spacing: 2
-            Repeater {
-                model: [
-                    { kind: "prev", act: "previous", accent: false },
-                    { kind: card.media.playing ? "pause" : "play", act: "play_pause", accent: true },
-                    { kind: "next", act: "next", accent: false }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    implicitWidth: 30; implicitHeight: 30; radius: 9
-                    color: btnMA.containsMouse
-                           ? (modelData.accent ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.2) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133))
-                           : "transparent"
-                    Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
-                    C.Icon {
-                        anchors.centerIn: parent
-                        width: modelData.accent ? 16 : 13; height: modelData.accent ? 16 : 13
-                        kind: modelData.kind
-                        tint: modelData.accent ? Pal.Palette.accent : Pal.Palette.text
-                    }
-                    MouseArea {
-                        id: btnMA; anchors.fill: parent; hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: card.action(modelData.act)
-                    }
-                }
-            }
+        // Transport controls (GlassButtonGroup)
+        GlassButtonGroup {
+            size: "md"
+            items: [
+                { kind: "prev", act: "previous", label: "Previous", primary: false },
+                { kind: card.media.playing ? "pause" : "play", act: "play_pause", label: card.media.playing ? "Pause" : "Play", primary: true },
+                { kind: "next", act: "next", label: "Next", primary: false }
+            ]
+            onTriggered: (act) => card.action(act)
         }
     }
 }

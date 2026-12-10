@@ -23,6 +23,17 @@ Row {
             border.color: selected ? c.accent : Pal.Palette.controlEdge
             border.width: 1
 
+            Pal.LiquidBounce {
+                id: choiceBounce
+                hovered: ma.containsMouse
+                pressed: ma.pressed
+                hoverScale: 1.06
+                maxPull: 1.6
+            }
+            transform: [choiceBounce.scaleTransform, choiceBounce.translateTransform]
+            Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+            Pal.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass && (selected || ma.containsMouse); ink: Pal.Palette.ink }
+
             Text {
                 id: label
                 anchors.centerIn: parent

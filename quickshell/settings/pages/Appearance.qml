@@ -83,6 +83,16 @@ Flickable {
                         color: presetMa.containsMouse ? Pal.Palette.surfaceEdge : Pal.Palette.controlFill
                         border.color: Pal.Palette.controlEdge
                         border.width: 1
+                        Pal.LiquidBounce {
+                            id: presetBounce
+                            hovered: presetMa.containsMouse
+                            pressed: presetMa.pressed
+                            hoverScale: 1.07
+                            maxPull: 1.8
+                        }
+                        transform: [presetBounce.scaleTransform, presetBounce.translateTransform]
+                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                        Pal.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                         Text {
                             id: presetLabel
                             anchors.centerIn: parent
@@ -208,8 +218,18 @@ Flickable {
                             color: modelData.hex
                             border.width: page.themeStore.accentColor === modelData.hex ? 2 : 0
                             border.color: Pal.Palette.textPrimary
+                            Pal.LiquidBounce {
+                                id: swatchBounce
+                                hovered: swatchMa.containsMouse
+                                pressed: swatchMa.pressed
+                                hoverScale: 1.15
+                                maxPull: 1.4
+                            }
+                            transform: [swatchBounce.scaleTransform, swatchBounce.translateTransform]
                             MouseArea {
+                                id: swatchMa
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: page.themeStore.set("theme.accent", modelData.hex)
                             }

@@ -122,7 +122,8 @@ PanelWindow {
         radius: height / 2
         color: Pal.Palette.glass
         border.color: Pal.Palette.glassEdge
-        border.width: 1
+        border.width: Pal.Palette.liquidGlass ? 0 : 1
+        C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
         RowLayout {
             anchors { fill: parent; leftMargin: 18; rightMargin: 18 }

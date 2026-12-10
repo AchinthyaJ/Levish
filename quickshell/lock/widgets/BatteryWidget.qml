@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../common" as C
-import "../../common/Theme.js" as Theme
 import "../../common" as Pal
+import "../../controls" as Ctrl
 
-Rectangle {
+Ctrl.GlassCard {
     id: root
 
     property var battery: ({ percent: 100, charging: false })
@@ -25,10 +25,7 @@ Rectangle {
     implicitHeight: Math.round(32 * screenScale)
     implicitWidth: row.implicitWidth + Math.round(20 * screenScale)
     radius: height / 2
-
-    color: "#121b25aa"
-    border.color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.145)
-    border.width: 1
+    tint: 0.62
 
     RowLayout {
         id: row

@@ -285,14 +285,30 @@ PanelWindow {
                 height: win.cardH
                 radius: 18
                 transformOrigin: Item.Center
-                z: absDelta === 0 ? 30 : (absDelta === 1 ? 15 : 1)
+                z: wsMa.containsMouse ? 35 : (absDelta === 0 ? 30 : (absDelta === 1 ? 15 : 1))
                 scale: absDelta === 0 ? 1.0 : (absDelta === 1 ? 0.84 : 0.72)
                 opacity: absDelta === 0 ? 1.0 : (absDelta === 1 ? 0.82 : 0.0)
                 visible: opacity > 0.01
                 enabled: absDelta <= 1
 
+                C.LiquidBounce {
+                    id: wsBounce
+                    hovered: wsMa.containsMouse
+                    pressed: wsMa.pressed
+                    hoverScale: 1.028
+                    pressScaleX: 0.99
+                    pressScaleY: 0.96
+                    impulse: 0.016
+                    maxPull: 1.4
+                    springX: 3.3
+                    springY: 2.7
+                    dampingX: 0.35
+                    dampingY: 0.33
+                }
+                transform: [wsBounce.scaleTransform, wsBounce.translateTransform]
+
                 Behavior on x { enabled: stage.stageOpacity > 0.01; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.36 } }
                 Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
                 Behavior on border.color { ColorAnimation { duration: Theme.dur(110) } }
 
@@ -303,10 +319,11 @@ PanelWindow {
                         : (isFocused ? Math.min(1.0, g.a + 0.14) : Math.min(1.0, g.a + 0.06))
                     return Qt.rgba(g.r, g.g, g.b, a)
                 }
-                border.width: isFocused ? 2 : 1
+                border.width: isFocused ? 2 : (Pal.Palette.liquidGlass ? 0 : 1)
                 border.color: isFocused
                               ? Pal.Palette.accent
                               : (wsMa.containsMouse ? Pal.Palette.glassEdge : Pal.Palette.cardEdge)
+                C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                 MouseArea {
                     id: wsMa
@@ -494,14 +511,30 @@ PanelWindow {
             height: win.cardH
             radius: 18
             transformOrigin: Item.Center
-            z: absDelta === 1 ? 15 : 1
+            z: addWsMa.containsMouse ? 35 : (absDelta === 1 ? 15 : 1)
             scale: absDelta === 1 ? 0.84 : 0.72
             opacity: delta === 1 ? 0.82 : 0.0
             visible: opacity > 0.01
             enabled: delta === 1
 
+            C.LiquidBounce {
+                id: addWsBounce
+                hovered: addWsMa.containsMouse
+                pressed: addWsMa.pressed
+                hoverScale: 1.028
+                pressScaleX: 0.99
+                pressScaleY: 0.96
+                impulse: 0.016
+                maxPull: 1.4
+                springX: 3.3
+                springY: 2.7
+                dampingX: 0.35
+                dampingY: 0.33
+            }
+            transform: [addWsBounce.scaleTransform, addWsBounce.translateTransform]
+
             Behavior on x { enabled: stage.stageOpacity > 0.01; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+            Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.36 } }
             Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
             Behavior on border.color { ColorAnimation { duration: Theme.dur(110) } }
 
@@ -509,8 +542,9 @@ PanelWindow {
                 const g = Pal.Palette.glass
                 return Qt.rgba(g.r, g.g, g.b, Math.min(1.0, g.a + 0.06))
             }
-            border.width: 1
+            border.width: Pal.Palette.liquidGlass ? 0 : 1
             border.color: addWsMa.containsMouse ? Pal.Palette.accent : Pal.Palette.cardEdge
+            C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
             Column {
                 anchors.centerIn: parent

@@ -4,6 +4,7 @@
 // inner side, so they never fall off the screen.
 import QtQuick
 import Quickshell
+import "../common" as C
 import "../common/Theme.js" as Theme
 import "../common" as Pal
 
@@ -82,8 +83,18 @@ Item {
         smooth: true
         mipmap: true
         transformOrigin: Item.Center
-        scale: hover.containsMouse ? cell.zoom : 1
-        Behavior on scale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
+        C.LiquidBounce {
+            id: iconBounce
+            trackHover: false
+            hovered: hover.containsMouse
+            pressed: hover.pressed
+            hoverScale: cell.zoom
+            pressScaleX: 0.96
+            pressScaleY: 0.88
+            impulse: 0.055
+            maxPull: 0
+        }
+        transform: [iconBounce.scaleTransform, iconBounce.translateTransform]
     }
 
     // Placeholder only when the icon genuinely cannot be loaded.

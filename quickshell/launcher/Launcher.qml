@@ -111,7 +111,8 @@ PanelWindow {
         radius: 24
         color: Pal.Palette.glass
         border.color: Pal.Palette.glassEdge
-        border.width: 1
+        border.width: Pal.Palette.liquidGlass ? 0 : 1
+        C.GlassHighlight { radius: 24; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
         opacity: 0
         scale: 0.95
@@ -150,13 +151,25 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
-                // View Mode Toggle (Grid / List)
+                // View Mode Toggle (Grid / List with Travelling Glass Lens)
                 Rectangle {
                     implicitWidth: 64; implicitHeight: 28
                     radius: 8
-                    color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
-                    border.color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133)
+                    color: Pal.Palette.controlFill
+                    border.color: Pal.Palette.controlEdge
                     border.width: 1
+
+                    Rectangle {
+                        id: launcherViewLens
+                        width: 28; height: 22
+                        y: 3
+                        x: win.viewMode === "list" ? 33 : 3
+                        radius: 6
+                        color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.22)
+                        border.color: Pal.Palette.liquidGlass ? Pal.Palette.glassEdge : "transparent"
+                        border.width: Pal.Palette.liquidGlass ? 1 : 0
+                        Behavior on x { NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutBack } }
+                    }
 
                     Row {
                         anchors.centerIn: parent
@@ -165,7 +178,15 @@ PanelWindow {
                         Rectangle {
                             width: 28; height: 22
                             radius: 6
-                            color: win.viewMode === "grid" ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2) : "transparent"
+                            color: "transparent"
+                            C.LiquidBounce {
+                                id: gridViewBounce
+                                hovered: gridViewMA.containsMouse
+                                pressed: gridViewMA.pressed
+                                hoverScale: 1.12
+                                maxPull: 1.2
+                            }
+                            transform: [gridViewBounce.scaleTransform, gridViewBounce.translateTransform]
                             C.Icon {
                                 anchors.centerIn: parent
                                 width: 12; height: 12
@@ -173,7 +194,9 @@ PanelWindow {
                                 tint: win.viewMode === "grid" ? Pal.Palette.accent : Pal.Palette.muted
                             }
                             MouseArea {
+                                id: gridViewMA
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: win.viewMode = "grid"
                             }
@@ -182,7 +205,15 @@ PanelWindow {
                         Rectangle {
                             width: 28; height: 22
                             radius: 6
-                            color: win.viewMode === "list" ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2) : "transparent"
+                            color: "transparent"
+                            C.LiquidBounce {
+                                id: listViewBounce
+                                hovered: listViewMA.containsMouse
+                                pressed: listViewMA.pressed
+                                hoverScale: 1.12
+                                maxPull: 1.2
+                            }
+                            transform: [listViewBounce.scaleTransform, listViewBounce.translateTransform]
                             C.Icon {
                                 anchors.centerIn: parent
                                 width: 12; height: 12
@@ -190,7 +221,9 @@ PanelWindow {
                                 tint: win.viewMode === "list" ? Pal.Palette.accent : Pal.Palette.muted
                             }
                             MouseArea {
+                                id: listViewMA
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: win.viewMode = "list"
                             }
@@ -274,6 +307,16 @@ PanelWindow {
                         implicitWidth: 20; implicitHeight: 20
                         radius: 10
                         color: clearMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
+                        C.LiquidBounce {
+                            id: clearBounce
+                            hovered: clearMA.containsMouse
+                            pressed: clearMA.pressed
+                            hoverScale: 1.14
+                            maxPull: 1.2
+                        }
+                        transform: [clearBounce.scaleTransform, clearBounce.translateTransform]
+                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                        C.GlassHighlight { radius: 10; active: Pal.Palette.liquidGlass && clearMA.containsMouse; ink: Pal.Palette.ink }
                         C.Icon {
                             anchors.centerIn: parent
                             width: 10; height: 10
@@ -307,7 +350,16 @@ PanelWindow {
                         color: isActive ? Pal.Palette.accent : (catMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071))
                         border.color: isActive ? Pal.Palette.accent : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
                         border.width: 1
+                        C.LiquidBounce {
+                            id: catBounce
+                            hovered: catMA.containsMouse
+                            pressed: catMA.pressed
+                            hoverScale: 1.08
+                            maxPull: 1.8
+                        }
+                        transform: [catBounce.scaleTransform, catBounce.translateTransform]
                         Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+                        C.GlassHighlight { radius: 12; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
 
                         Text {
                             id: catText
@@ -373,6 +425,17 @@ PanelWindow {
                             color: selected ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.122) : "transparent"
                             border.color: selected ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2) : "transparent"
                             border.width: 1
+                            C.LiquidBounce {
+                                id: cellBounce
+                                hovered: cellMA.containsMouse
+                                pressed: cellMA.pressed
+                                hoverScale: 1.04
+                                impulse: 0.020
+                                maxPull: 1.4
+                                dampingX: 0.34
+                                dampingY: 0.32
+                            }
+                            transform: [cellBounce.scaleTransform, cellBounce.translateTransform]
                             Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
 
                             Image {
@@ -385,8 +448,8 @@ PanelWindow {
                                 asynchronous: true
                                 smooth: true
                                 mipmap: true
-                                scale: selected ? 1.08 : 1
-                                Behavior on scale { NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
+                                scale: selected ? 1.10 : 1
+                                Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.24 } }
                             }
 
                             Text {
@@ -460,6 +523,8 @@ PanelWindow {
                                 fillMode: Image.PreserveAspectFit
                                 asynchronous: true
                                 smooth: true
+                                scale: selected ? 1.10 : 1.0
+                                Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.24 } }
                             }
 
                             Text {

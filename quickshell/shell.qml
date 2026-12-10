@@ -68,10 +68,10 @@ ShellRoot {
             { name: "levish-blur-workspaces",    ns: "^levish-workspaces$" }
         ]
         const blurCfg = on
-            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 7, passes = 2, vibrancy = 0.85, vibrancy_darkness = 0.0, contrast = 1.02, brightness = 1.08, noise = 0.0, new_optimizations = true, popups = false } } })'
+            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 4, passes = 2, vibrancy = 0.85, vibrancy_darkness = 0.15, contrast = 1.06, brightness = 0.96, noise = 0.0, new_optimizations = true, popups = false } } })'
             : 'hl.config({ decoration = { blur = { variant = "kawase", size = 7, passes = 4, vibrancy = 0.1696, vibrancy_darkness = 0.0, contrast = 0.8916, brightness = 1.0, noise = 0.0117, popups = false } } })'
         const rules = blurLayers.map(r => on
-            ? 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = true, ignore_alpha = 0.10 })'
+            ? 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = true, ignore_alpha = 0.02 })'
             : 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
         ).concat(noBlurLayers.map(r =>
             'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
@@ -450,6 +450,8 @@ ShellRoot {
             ControlCenter {
                 screen: monitor.modelData
                 store: root.store
+                themeStore: root.themeStoreObj
+                notifications: notifications
                 anchorRight: bar.statusRight
                 anchorWidth: bar.statusWidth
                 floating: bar.islands

@@ -15,6 +15,8 @@ PanelWindow {
     id: ccPanel
 
     required property var store
+    property var themeStore: null
+    property var notifications: null
     property bool open: false
     // Geometry of the status island this panel drops from (screen pixels).
     property real anchorRight: 10
@@ -51,7 +53,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     visible: open || body.opacity > 0.01
 
-    onOpenChanged: if (!open) { panelMode = ""; passwordFor = "" }
+    onOpenChanged: if (!open) { panelMode = ""; passwordFor = ""; _optimisticProfile = "" }
 
     // ── State files written by the Python backend ─────────────────────────
     property var _media:      ({ player: "", playing: false, title: "", artist: "", art_url: "" })
@@ -59,6 +61,15 @@ PanelWindow {
     property var _brightness: ({ percent: 50 })
     property var _wifi:       ({ networks: [] })
     property var _profiles:   ({ active: "", profiles: [] })
+    property string _optimisticProfile: ""
+    readonly property string activeProfile: _optimisticProfile !== "" ? _optimisticProfile : (_profiles.active || "")
+
+    Timer {
+        id: profileSettleTimer
+        interval: 2500
+        repeat: false
+        onTriggered: ccPanel._optimisticProfile = ""
+    }
 
     FileView {
         path: "/tmp/levish/media.json"; watchChanges: true; onFileChanged: reload()
@@ -78,7 +89,15 @@ PanelWindow {
     }
     FileView {
         path: "/tmp/levish/power_profiles.json"; watchChanges: true; onFileChanged: reload()
-        onLoaded: { try { ccPanel._profiles = JSON.parse(text()) } catch(_) {} }
+        onLoaded: {
+            try {
+                ccPanel._profiles = JSON.parse(text())
+                if (ccPanel._optimisticProfile !== "" && ccPanel._profiles.active === ccPanel._optimisticProfile) {
+                    ccPanel._optimisticProfile = ""
+                    profileSettleTimer.stop()
+                }
+            } catch(_) {}
+        }
     }
 
     // ── Control-socket helper ────────────────────────────────────────────
@@ -137,6 +156,9 @@ PanelWindow {
     // Stop pulsing even if the radio never reports the change.
     Timer { id: wifiTimeout; interval: 20000; onTriggered: ccPanel.wifiBusy = false }
 
+    readonly property bool nightLightOn: !!(themeStore && themeStore.nightlightEnabled)
+    readonly property bool dndOn: !!(notifications && notifications.doNotDisturb)
+
     readonly property var profileLabels: ({ "power-saver": "Saver", "balanced": "Balanced", "performance": "Performance" })
 
     // ── Animated body: grows out of the island ───────────────────────────
@@ -144,15 +166,15 @@ PanelWindow {
         id: body
         anchors.fill: parent
         opacity: ccPanel.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.dur(240); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
         transform: Scale {
             origin.x: ccPanel.flt + ccPanel.bodyW - ccPanel.anchorWidth / 2
             origin.y: 0
             xScale: ccPanel.open ? 1 : Math.max(0.2, ccPanel.anchorWidth / (ccPanel.bodyW + 2 * ccPanel.flt))
             yScale: ccPanel.open ? 1 : 0.3
-            Behavior on xScale { NumberAnimation { duration: Theme.dur(320); easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: Theme.dur(320); easing.type: Easing.OutCubic } }
+            Behavior on xScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
+            Behavior on yScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
         }
 
         // Floating: a rounded glass card. Unified: the shape that flows out of the bar.
@@ -162,7 +184,12 @@ PanelWindow {
             radius: 22
             color: Pal.Palette.glass
             border.color: Pal.Palette.glassEdge
-            border.width: 1
+            border.width: Pal.Palette.liquidGlass ? 0 : 1
+            C.GlassHighlight {
+                radius: 22
+                active: Pal.Palette.liquidGlass
+                ink: Pal.Palette.ink
+            }
         }
         C.DropShape {
             visible: !ccPanel.floating
@@ -171,6 +198,7 @@ PanelWindow {
             radius: Theme.dropRadius
             fillColor: Pal.Palette.glass
             edgeColor: Pal.Palette.glassEdge
+            morphColor: Pal.Palette.glassMorph
         }
 
         ColumnLayout {
@@ -205,8 +233,17 @@ PanelWindow {
                 Rectangle {
                     implicitWidth: 24; implicitHeight: 24; radius: 12
                     color: closeMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133) : "transparent"
+                    C.LiquidBounce {
+                        id: closeBounce
+                        hovered: closeMA.containsMouse
+                        pressed: closeMA.pressed
+                        hoverScale: 1.12
+                        maxPull: 1.6
+                    }
+                    transform: [closeBounce.scaleTransform, closeBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
-                    C.Icon { anchors.centerIn: parent; width: 11; height: 11; kind: "close"; tint: Pal.Palette.muted }
+                    C.GlassHighlight { radius: 12; active: Pal.Palette.liquidGlass && closeMA.containsMouse; ink: Pal.Palette.ink }
+                    C.Icon { anchors.centerIn: parent; width: 11; height: 11; kind: "close"; tint: closeMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted }
                     MouseArea {
                         id: closeMA; anchors.fill: parent
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -215,14 +252,12 @@ PanelWindow {
                 }
             }
 
-            // ── Media ─────────────────────────────────────────────────────
-            Rectangle {
+            // ── Media (GlassCard: now-playing card) ───────────────────────
+            GlassCard {
                 visible: ccPanel._media.player !== ""
                 Layout.fillWidth: true
                 implicitHeight: mediaRow.implicitHeight + 24
-                radius: 22
-                color: ccPanel.cardFill
-                border.color: ccPanel.cardEdge; border.width: 1
+                tint: 0.10
 
                 RowLayout {
                     id: mediaRow
@@ -261,32 +296,15 @@ PanelWindow {
                         }
                     }
 
-                    Row {
-                        spacing: 0
-                        Repeater {
-                            model: [
-                                { kind: "prev", act: "previous",   accent: false },
-                                { kind: ccPanel._media.playing ? "pause" : "play", act: "play_pause", accent: true },
-                                { kind: "next", act: "next",       accent: false }
-                            ]
-                            delegate: Rectangle {
-                                required property var modelData
-                                implicitWidth: 30; implicitHeight: 30; radius: 15
-                                color: btnMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094) : "transparent"
-                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
-                                C.Icon {
-                                    anchors.centerIn: parent
-                                    width: modelData.accent ? 15 : 12; height: modelData.accent ? 15 : 12
-                                    kind: modelData.kind
-                                    tint: modelData.accent ? Pal.Palette.accent : Pal.Palette.text
-                                }
-                                MouseArea {
-                                    id: btnMA; anchors.fill: parent; hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: ccPanel._cmd({ cmd: "action", action: modelData.act })
-                                }
-                            }
-                        }
+                    GlassButtonGroup {
+                        id: ccMediaBtnGroup
+                        size: "md"
+                        items: [
+                            { kind: "prev", act: "previous", label: "Previous", primary: false },
+                            { kind: ccPanel._media.playing ? "pause" : "play", act: "play_pause", label: ccPanel._media.playing ? "Pause" : "Play", primary: true },
+                            { kind: "next", act: "next", label: "Next", primary: false }
+                        ]
+                        onTriggered: (act) => ccPanel._cmd({ cmd: "action", action: act })
                     }
                 }
             }
@@ -326,9 +344,29 @@ PanelWindow {
                         if (ccPanel.panelMode === "bluetooth") ccPanel._cmd({ cmd: "action", action: "bt_scan" })
                     }
                 }
+                Tile {
+                    kind: "moon"
+                    title: "Night Light"
+                    subtitle: ccPanel.nightLightOn
+                              ? (ccPanel.themeStore ? ccPanel.themeStore.nightlightTemp + " K" : "On")
+                              : "Off"
+                    checked: ccPanel.nightLightOn
+                    onToggled: {
+                        if (ccPanel.themeStore) ccPanel.themeStore.set("nightlight.enabled", !ccPanel.nightLightOn)
+                    }
+                }
+                Tile {
+                    kind: ccPanel.dndOn ? "bellOff" : "bell"
+                    title: "Do Not Disturb"
+                    subtitle: ccPanel.dndOn ? "On" : "Off"
+                    checked: ccPanel.dndOn
+                    onToggled: {
+                        if (ccPanel.notifications) ccPanel.notifications.setDoNotDisturb(!ccPanel.dndOn)
+                    }
+                }
             }
 
-            // ── Device list: Wi-Fi networks or Bluetooth devices ──────────
+            // ── Device list: plain panel for scrollable lists & password form ──
             Rectangle {
                 id: devicePanel
                 visible: ccPanel.panelMode !== ""
@@ -345,16 +383,28 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.bottomMargin: 2
                         Text {
                             text: ccPanel.panelMode === "wifi" ? "Wi-Fi networks" : "Bluetooth devices"
                             color: Pal.Palette.text; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                             Layout.fillWidth: true
                         }
-                        Text {
-                            text: "Scan"
-                            color: Pal.Palette.accent; font.pixelSize: Theme.fs(11)
+                        Rectangle {
+                            implicitWidth: scanTxt.implicitWidth + 24; implicitHeight: 24; radius: 12
+                            color: scanMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.161) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.098)
+                            C.LiquidBounce {
+                                id: scanBounce
+                                hovered: scanMA.containsMouse
+                                pressed: scanMA.pressed
+                                hoverScale: 1.09
+                                maxPull: 2.0
+                            }
+                            transform: [scanBounce.scaleTransform, scanBounce.translateTransform]
+                            Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+                            C.GlassHighlight { radius: 12; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                            Text { id: scanTxt; anchors.centerIn: parent; text: "Scan"; color: Pal.Palette.accent; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
                             MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                id: scanMA; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: ccPanel._cmd({ cmd: "action", action: ccPanel.panelMode === "wifi" ? "wifi_scan" : "bt_scan" })
                             }
                         }
@@ -371,79 +421,156 @@ PanelWindow {
                         ColumnLayout {
                             id: wifiRows
                             width: parent.width
-                            spacing: 4
+                            spacing: 6
                             Repeater {
                                 model: ccPanel._wifi.networks
-                                delegate: ColumnLayout {
+                                delegate: Rectangle {
+                                    id: wifiRow
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    spacing: 4
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-                                        C.Icon {
-                                            width: 16; height: 16
-                                            kind: "wifi"
-                                            tint: modelData.in_use ? Pal.Palette.accent : Pal.Palette.muted
-                                        }
-                                        Text {
-                                            text: modelData.ssid
-                                            color: modelData.in_use ? Pal.Palette.text : Pal.Palette.text
-                                            font.pixelSize: Theme.fs(12); font.weight: modelData.in_use ? Font.DemiBold : Font.Normal
-                                            elide: Text.ElideRight; Layout.fillWidth: true
-                                        }
-                                        Text {
-                                            text: modelData.in_use ? "Connected" : (modelData.secured ? "Secured · " : "") + modelData.signal + "%"
-                                            color: Pal.Palette.muted; font.pixelSize: Theme.fs(10)
-                                        }
-                                        Rectangle {
-                                            visible: !modelData.in_use
-                                            implicitWidth: connTxt.implicitWidth + 16; implicitHeight: 22; radius: 11
-                                            color: connMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.141) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078)
-                                            Text { id: connTxt; anchors.centerIn: parent; text: "Connect"; color: Pal.Palette.text; font.pixelSize: Theme.fs(10) }
-                                            MouseArea {
-                                                id: connMA; anchors.fill: parent; hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (modelData.secured) ccPanel.passwordFor = ccPanel.passwordFor === modelData.ssid ? "" : modelData.ssid
-                                                    else ccPanel._connectWifi(modelData.ssid, "")
-                                                }
-                                            }
+                                    implicitHeight: rowCol.implicitHeight + 16
+                                    radius: 14
+                                    color: modelData.in_use
+                                        ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.129)
+                                        : (rowMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.031))
+                                    border.width: 1
+                                    border.color: modelData.in_use ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.231) : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+
+                                    MouseArea {
+                                        id: rowMA
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: !modelData.in_use
+                                        onClicked: {
+                                            if (modelData.secured) ccPanel.passwordFor = ccPanel.passwordFor === modelData.ssid ? "" : modelData.ssid
+                                            else ccPanel._connectWifi(modelData.ssid, "")
                                         }
                                     }
-                                    RowLayout {
-                                        visible: ccPanel.passwordFor === modelData.ssid
-                                        Layout.fillWidth: true
-                                        spacing: 6
-                                        Layout.leftMargin: 24
-                                        Rectangle {
+
+                                    ColumnLayout {
+                                        id: rowCol
+                                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                                        spacing: 8
+
+                                        RowLayout {
                                             Layout.fillWidth: true
-                                            implicitHeight: 28; radius: 10
-                                            color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078); border.color: ccPanel.cardEdge
-                                            TextInput {
-                                                id: pwField
-                                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                                verticalAlignment: TextInput.AlignVCenter
-                                                color: Pal.Palette.text; font.pixelSize: Theme.fs(12)
-                                                echoMode: TextInput.Password
-                                                clip: true
-                                                focus: ccPanel.passwordFor === modelData.ssid
-                                                onAccepted: ccPanel._connectWifi(modelData.ssid, text)
+                                            spacing: 10
+
+                                            // Signal badge: icon brightness steps with signal strength.
+                                            Rectangle {
+                                                implicitWidth: 30; implicitHeight: 30; radius: 15
+                                                color: modelData.in_use ? Pal.Palette.accent : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
+                                                C.Icon {
+                                                    anchors.centerIn: parent
+                                                    width: 15; height: 15
+                                                    kind: "wifi"
+                                                    tint: modelData.in_use ? Theme.solidPanel : Pal.Palette.text
+                                                    opacity: modelData.in_use ? 1.0 : Math.max(0.35, modelData.signal / 100)
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
                                                 Text {
-                                                    anchors.fill: parent; verticalAlignment: Text.AlignVCenter
-                                                    visible: pwField.text.length === 0
-                                                    text: "Password (blank for saved)"; color: Pal.Palette.muted; font.pixelSize: Theme.fs(11)
+                                                    text: modelData.ssid
+                                                    color: Pal.Palette.text
+                                                    font.pixelSize: Theme.fs(12.5); font.weight: modelData.in_use ? Font.DemiBold : Font.Medium
+                                                    elide: Text.ElideRight; Layout.fillWidth: true
+                                                }
+                                                RowLayout {
+                                                    spacing: 5
+                                                    Text {
+                                                        text: modelData.in_use ? "Connected" : modelData.signal + "% signal"
+                                                        color: modelData.in_use ? Pal.Palette.accent : Pal.Palette.muted
+                                                        font.pixelSize: Theme.fs(10); font.weight: modelData.in_use ? Font.DemiBold : Font.Normal
+                                                    }
+                                                    C.Icon {
+                                                        visible: modelData.secured
+                                                        width: 9; height: 9
+                                                        kind: "lock"
+                                                        tint: Pal.Palette.muted
+                                                    }
+                                                }
+                                            }
+
+                                            C.Icon {
+                                                visible: modelData.in_use
+                                                width: 16; height: 16
+                                                kind: "check"
+                                                tint: Pal.Palette.accent
+                                            }
+                                            Rectangle {
+                                                visible: !modelData.in_use
+                                                implicitWidth: connTxt.implicitWidth + 18; implicitHeight: 26; radius: 13
+                                                color: connMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.2) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.118)
+                                                C.LiquidBounce {
+                                                    id: connBounce
+                                                    hovered: connMA.containsMouse
+                                                    pressed: connMA.pressed
+                                                    hoverScale: 1.08
+                                                    maxPull: 1.8
+                                                }
+                                                transform: [connBounce.scaleTransform, connBounce.translateTransform]
+                                                Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+                                                C.GlassHighlight { radius: 13; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                                                Text { id: connTxt; anchors.centerIn: parent; text: modelData.secured ? "Password" : "Connect"; color: Pal.Palette.accent; font.pixelSize: Theme.fs(10.5); font.weight: Font.Medium }
+                                                MouseArea {
+                                                    id: connMA; anchors.fill: parent; hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (modelData.secured) ccPanel.passwordFor = ccPanel.passwordFor === modelData.ssid ? "" : modelData.ssid
+                                                        else ccPanel._connectWifi(modelData.ssid, "")
+                                                    }
                                                 }
                                             }
                                         }
-                                        Rectangle {
-                                            implicitWidth: goTxt.implicitWidth + 16; implicitHeight: 28; radius: 10
-                                            color: goMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.2) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.118)
-                                            Text { id: goTxt; anchors.centerIn: parent; text: "Join"; color: Pal.Palette.text; font.pixelSize: Theme.fs(11) }
-                                            MouseArea {
-                                                id: goMA; anchors.fill: parent; hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: ccPanel._connectWifi(modelData.ssid, pwField.text)
+                                        RowLayout {
+                                            visible: ccPanel.passwordFor === modelData.ssid
+                                            Layout.fillWidth: true
+                                            Layout.leftMargin: 40
+                                            spacing: 6
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                implicitHeight: 30; radius: 11
+                                                color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078); border.color: ccPanel.cardEdge; border.width: 1
+                                                TextInput {
+                                                    id: pwField
+                                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    color: Pal.Palette.text; font.pixelSize: Theme.fs(12)
+                                                    echoMode: TextInput.Password
+                                                    clip: true
+                                                    focus: ccPanel.passwordFor === modelData.ssid
+                                                    onAccepted: ccPanel._connectWifi(modelData.ssid, text)
+                                                    Text {
+                                                        anchors.fill: parent; verticalAlignment: Text.AlignVCenter
+                                                        visible: pwField.text.length === 0
+                                                        text: "Password (blank for saved)"; color: Pal.Palette.muted; font.pixelSize: Theme.fs(11)
+                                                    }
+                                                }
+                                            }
+                                            Rectangle {
+                                                implicitWidth: goTxt.implicitWidth + 18; implicitHeight: 30; radius: 11
+                                                color: goMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.231) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.149)
+                                                C.LiquidBounce {
+                                                    id: goBounce
+                                                    hovered: goMA.containsMouse
+                                                    pressed: goMA.pressed
+                                                    hoverScale: 1.08
+                                                    maxPull: 1.8
+                                                }
+                                                transform: [goBounce.scaleTransform, goBounce.translateTransform]
+                                                Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+                                                C.GlassHighlight { radius: 11; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                                                Text { id: goTxt; anchors.centerIn: parent; text: "Join"; color: Pal.Palette.text; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
+                                                MouseArea {
+                                                    id: goMA; anchors.fill: parent; hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: ccPanel._connectWifi(modelData.ssid, pwField.text)
+                                                }
                                             }
                                         }
                                     }
@@ -468,7 +595,7 @@ PanelWindow {
                         ColumnLayout {
                             id: btRows
                             width: parent.width
-                            spacing: 4
+                            spacing: 6
                             Text {
                                 visible: !ccPanel._bluetooth.enabled
                                 text: "Bluetooth is off. Turn it on from the tile."
@@ -476,43 +603,75 @@ PanelWindow {
                             }
                             Repeater {
                                 model: ccPanel._bluetooth.enabled ? ccPanel._bluetooth.devices : []
-                                delegate: RowLayout {
+                                delegate: Rectangle {
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    spacing: 8
-                                    C.Icon {
-                                        width: 16; height: 16
-                                        kind: "bluetooth"
-                                        tint: modelData.connected ? Pal.Palette.accent : Pal.Palette.muted
+                                    implicitHeight: 46
+                                    radius: 14
+                                    color: modelData.connected
+                                        ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.129)
+                                        : (btRowMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.031))
+                                    border.width: 1
+                                    border.color: modelData.connected ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.231) : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+
+                                    MouseArea {
+                                        id: btRowMA; anchors.fill: parent; hoverEnabled: true
                                     }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 0
-                                        Text {
-                                            text: modelData.name
-                                            color: Pal.Palette.text; font.pixelSize: Theme.fs(12)
-                                            elide: Text.ElideRight; Layout.fillWidth: true
+
+                                    RowLayout {
+                                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 8 }
+                                        spacing: 10
+                                        Rectangle {
+                                            implicitWidth: 30; implicitHeight: 30; radius: 15
+                                            color: modelData.connected ? Pal.Palette.accent : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.094)
+                                            C.Icon {
+                                                anchors.centerIn: parent
+                                                width: 15; height: 15
+                                                kind: "bluetooth"
+                                                tint: modelData.connected ? Theme.solidPanel : Pal.Palette.text
+                                            }
                                         }
-                                        Text {
-                                            text: modelData.connected ? "Connected" : (modelData.paired ? "Paired" : "Available")
-                                            color: Pal.Palette.muted; font.pixelSize: Theme.fs(10)
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+                                            Text {
+                                                text: modelData.name
+                                                color: Pal.Palette.text; font.pixelSize: Theme.fs(12.5); font.weight: modelData.connected ? Font.DemiBold : Font.Medium
+                                                elide: Text.ElideRight; Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: modelData.connected ? "Connected" : (modelData.paired ? "Paired" : "Available")
+                                                color: modelData.connected ? Pal.Palette.accent : Pal.Palette.muted
+                                                font.pixelSize: Theme.fs(10); font.weight: modelData.connected ? Font.DemiBold : Font.Normal
+                                            }
                                         }
-                                    }
-                                    Rectangle {
-                                        implicitWidth: btTxt.implicitWidth + 16; implicitHeight: 22; radius: 11
-                                        color: btMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.141) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078)
-                                        Text {
-                                            id: btTxt; anchors.centerIn: parent
-                                            text: modelData.connected ? "Disconnect" : (modelData.paired ? "Connect" : "Pair")
-                                            color: Pal.Palette.text; font.pixelSize: Theme.fs(10)
-                                        }
-                                        MouseArea {
-                                            id: btMA; anchors.fill: parent; hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                const act = modelData.connected ? "bt_disconnect"
-                                                          : (modelData.paired ? "bt_connect" : "bt_pair")
-                                                ccPanel._cmd({ cmd: "action", action: act, value: modelData.address })
+                                        Rectangle {
+                                            implicitWidth: btTxt.implicitWidth + 18; implicitHeight: 26; radius: 13
+                                            color: btMA.containsMouse ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.2) : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.118)
+                                            C.LiquidBounce {
+                                                id: btBounce
+                                                hovered: btMA.containsMouse
+                                                pressed: btMA.pressed
+                                                hoverScale: 1.08
+                                                maxPull: 1.8
+                                            }
+                                            transform: [btBounce.scaleTransform, btBounce.translateTransform]
+                                            Behavior on color { ColorAnimation { duration: Theme.dur(130) } }
+                                            C.GlassHighlight { radius: 13; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                                            Text {
+                                                id: btTxt; anchors.centerIn: parent
+                                                text: modelData.connected ? "Disconnect" : (modelData.paired ? "Connect" : "Pair")
+                                                color: Pal.Palette.accent; font.pixelSize: Theme.fs(10.5); font.weight: Font.Medium
+                                            }
+                                            MouseArea {
+                                                id: btMA; anchors.fill: parent; hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    const act = modelData.connected ? "bt_disconnect"
+                                                              : (modelData.paired ? "bt_connect" : "bt_pair")
+                                                    ccPanel._cmd({ cmd: "action", action: act, value: modelData.address })
+                                                }
                                             }
                                         }
                                     }
@@ -523,44 +682,155 @@ PanelWindow {
                 }
             }
 
-            // ── Power profile ─────────────────────────────────────────────
-            RowLayout {
+            // ── Power profile (Travelling Glass Lens) ─────────────────────
+            Rectangle {
+                id: profileBar
                 Layout.fillWidth: true
-                spacing: 6
+                implicitHeight: 38
+                radius: 19
                 visible: ccPanel._profiles.profiles.length > 0
-                Repeater {
-                    model: ccPanel._profiles.profiles
-                    delegate: Rectangle {
-                        required property string modelData
-                        readonly property bool active: ccPanel._profiles.active === modelData
-                        Layout.fillWidth: true
-                        implicitHeight: 34; radius: 17
-                        color: active ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.141) : (pMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.102) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071))
-                        border.width: 1
-                        border.color: active ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.251) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078)
-                        Behavior on color { ColorAnimation { duration: Theme.dur(160) } }
-                        Text {
-                            anchors.centerIn: parent
-                            text: ccPanel.profileLabels[modelData] || modelData
-                            color: active ? Pal.Palette.accent : Pal.Palette.text
-                            font.pixelSize: Theme.fs(11); font.weight: active ? Font.DemiBold : Font.Normal
-                        }
-                        MouseArea {
-                            id: pMA; anchors.fill: parent; hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: ccPanel._cmd({ cmd: "action", action: "power_profile", value: modelData })
+                color: (profileHover.hovered || hoveredIdx >= 0) ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.06 : 0.08) : Pal.Palette.surface
+                border.color: (profileHover.hovered || hoveredIdx >= 0) ? Pal.Palette.glassEdge : Pal.Palette.surfaceEdge
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+                Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+
+                property int hoveredIdx: -1
+                property int pressedIdx: -1
+                readonly property int activeIndex: Math.max(0, ccPanel._profiles.profiles.indexOf(ccPanel.activeProfile))
+                readonly property bool isBarHovered: profileHover.hovered || hoveredIdx >= 0
+
+                // Sliding glass lens indicator
+                Rectangle {
+                    id: profileLens
+                    readonly property var targetItem: profileRep.itemAt(profileBar.activeIndex)
+                    visible: !!targetItem && ccPanel.activeProfile !== ""
+                    y: 3
+                    height: parent.height - 6
+                    radius: height / 2
+                    x: targetItem ? (profileRow.x + targetItem.x) : 3
+                    width: targetItem ? targetItem.width : 0
+                    color: profileBar.isBarHovered
+                        ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.34)
+                        : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.22)
+                    border.color: profileBar.isBarHovered
+                        ? Qt.lighter(Pal.Palette.accent, 1.15)
+                        : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.45)
+                    border.width: 1
+                    C.LiquidBounce {
+                        id: lensBounce
+                        trackHover: false
+                        hovered: profileBar.isBarHovered
+                        pressed: profileBar.pressedIdx >= 0
+                        hoverScale: 1.065
+                        pressScaleX: 1.09
+                        pressScaleY: 0.92
+                        impulse: 0.045
+                        maxPull: 0
+                    }
+                    transform: [lensBounce.scaleTransform, lensBounce.translateTransform]
+                    Behavior on x { SpringAnimation { spring: 4.2; damping: 0.34 } }
+                    Behavior on width { SpringAnimation { spring: 4.6; damping: 0.42 } }
+                    Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+                    C.GlassHighlight {
+                        radius: profileLens.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                        rimStrength: profileBar.isBarHovered ? 1.35 : 1.0
+                        sheenStrength: profileBar.isBarHovered ? 1.40 : 1.0
+                    }
+                }
+
+                HoverHandler { id: profileHover }
+
+                RowLayout {
+                    id: profileRow
+                    anchors { fill: parent; margins: 3 }
+                    spacing: 4
+                    Repeater {
+                        id: profileRep
+                        model: ccPanel._profiles.profiles
+                        delegate: Item {
+                            required property string modelData
+                            required property int index
+                            readonly property bool active: ccPanel.activeProfile === modelData
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            C.LiquidBounce {
+                                id: profBounce
+                                hovered: pMA.containsMouse
+                                pressed: pMA.pressed
+                                hoverScale: 1.07
+                                pressScaleX: 0.96
+                                pressScaleY: 0.90
+                                maxPull: 1.6
+                            }
+                            transform: [profBounce.scaleTransform, profBounce.translateTransform]
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+                                color: !active && pMA.containsMouse ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.10 : 0.12) : "transparent"
+                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                text: ccPanel.profileLabels[modelData] || modelData
+                                color: active ? Pal.Palette.accent : (pMA.containsMouse ? Pal.Palette.text : Pal.Palette.textSecondary)
+                                font.pixelSize: Theme.fs(11); font.weight: active ? Font.DemiBold : Font.Normal
+                            }
+                            MouseArea {
+                                id: pMA; anchors.fill: parent; hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onContainsMouseChanged: {
+                                    if (containsMouse) profileBar.hoveredIdx = index
+                                    else if (profileBar.hoveredIdx === index) profileBar.hoveredIdx = -1
+                                }
+                                onPressedChanged: {
+                                    if (pressed) profileBar.pressedIdx = index
+                                    else if (profileBar.pressedIdx === index) profileBar.pressedIdx = -1
+                                }
+                                onClicked: {
+                                    ccPanel._optimisticProfile = modelData
+                                    profileSettleTimer.restart()
+                                    ccPanel._cmd({ cmd: "action", action: "power_profile", value: modelData })
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            // ── Sliders card ──────────────────────────────────────────────
+            // ── Sliders container: glass card holding slider controls ──
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: sliders.implicitHeight + 32
                 radius: 22
-                color: ccPanel.cardFill
-                border.color: ccPanel.cardEdge; border.width: 1
+                color: slidersBounce.isHovered ? Qt.rgba(1, 1, 1, Pal.Palette.liquidGlass ? 0.045 : 0.08) : ccPanel.cardFill
+                border.color: slidersBounce.isHovered ? Qt.rgba(1, 1, 1, 0.16) : ccPanel.cardEdge
+                border.width: Pal.Palette.liquidGlass ? 0 : 1
+                z: slidersBounce.isHovered ? 2 : 0
+                HoverHandler { id: slidersHH }
+                C.LiquidBounce {
+                    id: slidersBounce
+                    hovered: slidersHH.hovered
+                    hoverScale: 1.008
+                    impulse: 0.004
+                    maxPull: 0
+                    springX: 4.5
+                    springY: 4.0
+                    dampingX: 0.36
+                    dampingY: 0.34
+                }
+                transform: [slidersBounce.scaleTransform, slidersBounce.translateTransform]
+                Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
+
+                C.GlassHighlight {
+                    radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                    hovered: slidersBounce.isHovered
+                    rimStrength: slidersBounce.isHovered ? 1.42 : 1.0
+                    sheenStrength: slidersBounce.isHovered ? 1.52 : 1.0
+                }
 
                 ColumnLayout {
                     id: sliders
@@ -568,6 +838,7 @@ PanelWindow {
                     spacing: 18
 
                     SleekSlider {
+                        id: ccVolSlider
                         kind: ccPanel.store.audio.muted ? "mute"
                               : ccPanel.store.audio.volume > 33 ? "volume" : "volLow"
                         label: "Volume"
@@ -576,6 +847,7 @@ PanelWindow {
                         onMoved: (v) => ccPanel._cmd({ cmd: "action", action: "set_volume", value: v })
                     }
                     SleekSlider {
+                        id: ccBrightSlider
                         kind: "sun"
                         label: "Brightness"
                         lo: 5
@@ -606,18 +878,34 @@ PanelWindow {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 50; radius: 18
+                            implicitHeight: 54; radius: 18
                             color: actMA.containsMouse
-                                   ? (modelData.hot ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.133))
-                                   : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.071)
-                            border.color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078); border.width: 1
+                                   ? (modelData.hot ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, actMA.pressed ? 0.09 : 0.06))
+                                   : (modelData.hot ? "#18e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.03))
+                            border.color: actMA.containsMouse ? (modelData.hot ? "#66e94560" : Pal.Palette.glassEdge) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.078)
+                            border.width: (Pal.Palette.liquidGlass && !modelData.hot && !actMA.containsMouse) ? 0 : 1
+                            C.LiquidBounce {
+                                id: actBounce
+                                hovered: actMA.containsMouse
+                                pressed: actMA.pressed
+                                hoverScale: 1.08
+                                pressScaleX: 0.96
+                                pressScaleY: 0.90
+                                maxPull: 2.2
+                            }
+                            transform: [actBounce.scaleTransform, actBounce.translateTransform]
                             Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
+                            C.GlassHighlight { radius: 18; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.9; sheenStrength: 0.95 }
                             C.Icon {
                                 anchors.centerIn: parent
-                                width: 18; height: 18
+                                width: 26; height: 26
+                                stroke: 2.1
                                 kind: modelData.kind
                                 hierarchical: true
-                                tint: modelData.hot ? "#f0708a" : Pal.Palette.text
+                                secondaryOpacity: 0.68
+                                tint: String(modelData.hot ? "#f0708a" : Pal.Palette.text)
+                                scale: actMA.containsMouse ? 1.08 : 1.0
+                                Behavior on scale { SpringAnimation { spring: 3.8; damping: 0.24 } }
                             }
                             MouseArea {
                                 id: actMA; anchors.fill: parent; hoverEnabled: true
@@ -628,7 +916,7 @@ PanelWindow {
                         Text {
                             Layout.alignment: Qt.AlignHCenter
                             text: modelData.label
-                            color: Pal.Palette.muted; font.pixelSize: Theme.fs(9)
+                            color: Pal.Palette.textSecondary; font.pixelSize: Theme.fs(10.5); font.weight: Font.Medium
                         }
                     }
                 }

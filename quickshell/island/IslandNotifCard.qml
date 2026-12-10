@@ -62,60 +62,20 @@ Scope {
                 radius: 22
                 color: Pal.Palette.glass
                 border.color: Pal.Palette.glassEdge
-                border.width: 1
+                border.width: Pal.Palette.liquidGlass ? 0 : 1
+                C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
             }
 
-            // Unified mode: fillet silhouette flush with the bar (same shape as the control panel).
-            // The outline starts on the bar's bottom edge, flows out through the fillets and
-            // runs down the sides, so it continues the bar's border line.
-            Canvas {
+            // Unified mode: fillet silhouette flush with the bar with seamless morph throat.
+            C.DropShape {
                 id: shape
                 visible: !root.floating
                 anchors.fill: parent
-                readonly property real filletPx: root.flt
-                readonly property real cornerPx: Theme.dropRadius
-                readonly property string fillColor: String(Pal.Palette.glass)
-                readonly property string edgeColor: String(Pal.Palette.glassEdge)
-                onFillColorChanged: requestPaint()
-                onEdgeColorChanged: requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-                onFilletPxChanged: requestPaint()
-
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.reset()
-                    const W = width, H = height
-                    if (W <= 0 || H <= 0) return
-                    const Fl = filletPx, Rr = Math.min(cornerPx, H - Fl, W / 2)
-                    const x0 = Fl, x1 = W - Fl
-
-                    ctx.beginPath()
-                    ctx.moveTo(0, 0)
-                    ctx.quadraticCurveTo(x0, 0, x0, Fl)
-                    ctx.lineTo(x0, H - Rr)
-                    ctx.arcTo(x0, H, x0 + Rr, H, Rr)
-                    ctx.lineTo(x1 - Rr, H)
-                    ctx.arcTo(x1, H, x1, H - Rr, Rr)
-                    ctx.lineTo(x1, Fl)
-                    ctx.quadraticCurveTo(x1, 0, W, 0)
-                    ctx.closePath()
-                    ctx.fillStyle = fillColor
-                    ctx.fill()
-
-                    ctx.beginPath()
-                    ctx.moveTo(0, 0.5)
-                    ctx.quadraticCurveTo(x0, 0.5, x0, Fl)
-                    ctx.lineTo(x0, H - Rr)
-                    ctx.arcTo(x0, H, x0 + Rr, H, Rr)
-                    ctx.lineTo(x1 - Rr, H)
-                    ctx.arcTo(x1, H, x1, H - Rr, Rr)
-                    ctx.lineTo(x1, Fl)
-                    ctx.quadraticCurveTo(x1, 0.5, W, 0.5)
-                    ctx.strokeStyle = edgeColor
-                    ctx.lineWidth = 1
-                    ctx.stroke()
-                }
+                fillet: root.flt
+                radius: Theme.dropRadius
+                fillColor: Pal.Palette.glass
+                edgeColor: Pal.Palette.glassEdge
+                morphColor: Pal.Palette.glassMorph
             }
 
             // Click anywhere on the card to dismiss it.

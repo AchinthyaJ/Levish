@@ -40,9 +40,26 @@ Flickable {
         width: 200
         implicitHeight: tileCol.implicitHeight + 28
         radius: Theme.radiusCardSet
-        color: Pal.Palette.surface
-        border.color: Pal.Palette.surfaceEdge
+        color: tileBounce.isHovered
+            ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.075)
+            : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.055)
+        border.color: tileBounce.isHovered ? Pal.Palette.glassEdge : Pal.Palette.surfaceEdge
         border.width: 1
+        Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+        z: tileBounce.isHovered ? 2 : 0
+        Pal.LiquidBounce {
+            id: tileBounce
+            hoverScale: 1.022
+            impulse: 0.014
+            maxPull: 1.2
+            springX: 3.3
+            springY: 2.7
+            dampingX: 0.36
+            dampingY: 0.34
+        }
+        transform: [tileBounce.scaleTransform, tileBounce.translateTransform]
+        Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+        Pal.GlassHighlight { radius: Theme.radiusCardSet; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
         ColumnLayout {
             id: tileCol
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
@@ -64,14 +81,27 @@ Flickable {
             Layout.fillWidth: true
             spacing: Theme.space3
             Rectangle {
-                width: 44; height: 44; radius: 22
-                color: page.accent
+                width: 48; height: 48; radius: 14
+                color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.06)
+                border.color: Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.45)
+                border.width: 1
                 Layout.alignment: Qt.AlignVCenter
+                Pal.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
+                Image {
+                    anchors.centerIn: parent
+                    width: 34; height: 34
+                    source: Qt.resolvedUrl("../logo.png")
+                    sourceSize.width: 96; sourceSize.height: 96
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                    asynchronous: true
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                Text { text: "Desktop configuration"; color: Pal.Palette.textPrimary; font.pixelSize: Theme.fontPage; font.weight: Font.DemiBold }
+                Text { text: "Levish Desktop Configuration"; color: Pal.Palette.textPrimary; font.pixelSize: Theme.fontPage; font.weight: Font.DemiBold }
                 Text {
                     text: "Accent " + page.themeStore.accentColor.toUpperCase()
                         + "  ·  glass " + Math.round(page.themeStore.glassOpacity * 100) + "%"
@@ -135,8 +165,21 @@ Flickable {
                 width: 320; height: 180
                 radius: Theme.radiusCardSet
                 color: Pal.Palette.sidebar
-                border.color: Pal.Palette.surfaceEdge
+                border.color: wallCardBounce.isHovered ? Pal.Palette.glassEdge : Pal.Palette.surfaceEdge
                 clip: true
+                z: wallCardBounce.isHovered ? 2 : 0
+                Pal.LiquidBounce {
+                    id: wallCardBounce
+                    hoverScale: 1.020
+                    impulse: 0.013
+                    maxPull: 1.2
+                    springX: 3.3
+                    springY: 2.7
+                    dampingX: 0.36
+                    dampingY: 0.34
+                }
+                transform: [wallCardBounce.scaleTransform, wallCardBounce.translateTransform]
+                Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
                 Image {
                     id: preview
                     anchors.fill: parent
@@ -174,8 +217,25 @@ Flickable {
             Rectangle {
                 width: 320; height: 180
                 radius: Theme.radiusCardSet
-                color: Pal.Palette.surface
-                border.color: Pal.Palette.surfaceEdge
+                color: accentCardBounce.isHovered
+                    ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.075)
+                    : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.055)
+                border.color: accentCardBounce.isHovered ? Pal.Palette.glassEdge : Pal.Palette.surfaceEdge
+                Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
+                z: accentCardBounce.isHovered ? 2 : 0
+                Pal.LiquidBounce {
+                    id: accentCardBounce
+                    hoverScale: 1.020
+                    impulse: 0.013
+                    maxPull: 1.2
+                    springX: 3.3
+                    springY: 2.7
+                    dampingX: 0.36
+                    dampingY: 0.34
+                }
+                transform: [accentCardBounce.scaleTransform, accentCardBounce.translateTransform]
+                Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+                Pal.GlassHighlight { radius: Theme.radiusCardSet; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
                 ColumnLayout {
                     anchors { fill: parent; margins: 14 }
                     spacing: Theme.space2
@@ -192,6 +252,14 @@ Flickable {
                                 color: modelData.hex
                                 border.width: chosen ? 2 : 1
                                 border.color: chosen ? Pal.Palette.textPrimary : Pal.Palette.controlEdge
+                                Pal.LiquidBounce {
+                                    id: swBounce
+                                    hovered: swMa.containsMouse
+                                    pressed: swMa.pressed
+                                    hoverScale: 1.14
+                                    maxPull: 1.6
+                                }
+                                transform: [swBounce.scaleTransform, swBounce.translateTransform]
                                 ToolTip.visible: swMa.containsMouse
                                 ToolTip.text: modelData.name
                                 MouseArea {

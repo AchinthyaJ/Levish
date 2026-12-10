@@ -44,6 +44,18 @@ Item {
         color: Pal.Palette.textPrimary
         x: track.width * s.frac - width / 2
         anchors.verticalCenter: parent.verticalCenter
+        Pal.LiquidBounce {
+            id: thumbBounce
+            trackHover: false
+            hovered: sliderMA.containsMouse
+            pressed: sliderMA.pressed
+            hoverScale: 1.22
+            pressScaleX: 1.32
+            pressScaleY: 1.15
+            impulse: 0.06
+            maxPull: 0
+        }
+        transform: [thumbBounce.scaleTransform, thumbBounce.translateTransform]
     }
 
     Text {
@@ -54,7 +66,9 @@ Item {
     }
 
     MouseArea {
+        id: sliderMA
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         function setFrom(mx) {
             const raw = s.from + (Math.max(0, Math.min(track.width, mx - track.x)) / track.width) * (s.to - s.from)

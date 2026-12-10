@@ -201,8 +201,9 @@ PanelWindow {
             radius: win.dockConfig.cornerRadius
             color: win.dockConfig.glassColor ? win.dockConfig.glassColor : Pal.Palette.dockGlass
             border.color: win.dockConfig.edgeColor
-            border.width: 1
+            border.width: Pal.Palette.liquidGlass ? 0 : 1
             Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
+            C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
         }
 
         // Items laid out along the dock: a row on the bottom or top edge, a column on the sides.

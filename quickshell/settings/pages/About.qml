@@ -31,10 +31,39 @@ Flickable {
 
         SettingsCard {
             title: "Levish"
-            Text { text: "Levish " + Version.version; color: page.accent; font.pixelSize: Theme.fs(20); font.weight: Font.Bold }
-            Text {
-                text: "A Quickshell desktop shell for Hyprland. Runtime: Quickshell, Qt 6 and QML, Hyprland IPC, and a Python backend."
-                color: Pal.Palette.textSecondary; font.pixelSize: Theme.fs(12); wrapMode: Text.Wrap; width: col.width - 32
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 14
+
+                Rectangle {
+                    Layout.preferredWidth: 54; Layout.preferredHeight: 54
+                    radius: 15
+                    color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.06)
+                    border.color: Qt.rgba(page.accent.r, page.accent.g, page.accent.b, 0.45)
+                    border.width: 1
+                    Pal.GlassHighlight { radius: 15; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
+                    Image {
+                        anchors.centerIn: parent
+                        width: 38; height: 38
+                        source: Qt.resolvedUrl("../logo.png")
+                        sourceSize.width: 96; sourceSize.height: 96
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        asynchronous: true
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text { text: "Levish " + Version.version; color: page.accent; font.pixelSize: Theme.fs(20); font.weight: Font.Bold }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "A Quickshell desktop shell for Hyprland. Runtime: Quickshell, Qt 6 and QML, Hyprland IPC, and a Python backend."
+                        color: Pal.Palette.textSecondary; font.pixelSize: Theme.fs(12); wrapMode: Text.Wrap
+                    }
+                }
             }
         }
 

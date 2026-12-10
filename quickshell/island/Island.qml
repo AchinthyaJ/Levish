@@ -53,8 +53,9 @@ Item {
         border.color: Pal.Palette.accent
         border.width: 2
         opacity: (root.isActiveState && !root.open) ? 0.22 : 0.0
-        scale: pill.scale
+        scale: root.hovered && !root.open && !pillMA.dragging ? 1.045 : 1.0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(200); easing.type: Easing.OutCubic } }
+        Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.28 } }
     }
 
     Rectangle {
@@ -64,17 +65,34 @@ Item {
         width: root.pillW
         radius: height / 2
         clip: true
-        scale: root.hovered && !root.open && !pillMA.dragging ? 1.03 : 1.0
         opacity: pillMA.dragging ? 0.42 : 1.0
+        C.LiquidBounce {
+            id: pillBounce
+            active: !root.open && !pillMA.dragging
+            hovered: root.hovered && !root.open && !pillMA.dragging
+            hoverScale: 1.045
+            impulse: 0.032
+            maxPull: 1.6
+            dampingX: 0.28
+            dampingY: 0.26
+        }
+        transform: [pillBounce.scaleTransform, pillBounce.translateTransform]
+
+        // Glass sheen on the island pill (only when it is a glass island, not the unified bar).
+        C.GlassHighlight {
+            radius: pill.height / 2
+            active: Pal.Palette.liquidGlass && !!root.bar && !!root.bar.islands
+            ink: Pal.Palette.ink
+        }
 
         // Dark glass slightly lighter than the bar; subtle 1px border; melts seamlessly into overlay when open.
         color: {
             if (root.bar && root.bar.islands) {
-                return root.themeStore ? root.themeStore.glassColor : Pal.Palette.glass
+                return Pal.Palette.glass
             }
-            // Unified bar: no background until hovered.
+            // Unified bar: no background until hovered (subtle clear tint, never whitish).
             if (root.open || !root.hovered) return "transparent"
-            return Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.11)
+            return Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.04)
         }
         border.width: 1
         // Unified bar: no border until hovered.
@@ -84,13 +102,12 @@ Item {
                 ? "transparent"
                 : (root.isActiveState
                     ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.52)
-                    : (root.hovered ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.22) : Pal.Palette.glassEdge))
+                    : (root.hovered ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.12) : Pal.Palette.glassEdge))
 
-        Behavior on width { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutBack; easing.overshoot: 0.65 } }
-        Behavior on scale { NumberAnimation { duration: Theme.dur(150); easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: Theme.dur(160) } }
-        Behavior on border.color { ColorAnimation { duration: Theme.dur(160) } }
-        Behavior on opacity { NumberAnimation { duration: Theme.dur(120) } }
+        Behavior on width { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutBack; easing.overshoot: 0.45 } }
+        Behavior on color { ColorAnimation { duration: Theme.dur(110) } }
+        Behavior on border.color { ColorAnimation { duration: Theme.dur(110) } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur(100) } }
 
         // ── 1. Volume / Brightness / Scroll App Volume (2 s) ──────────────
         Row {
@@ -217,6 +234,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 20; height: 20; radius: 10
                 color: dismissBtnMA.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.10)
+                C.LiquidBounce {
+                    id: dismissBounce
+                    hovered: dismissBtnMA.containsMouse
+                    pressed: dismissBtnMA.pressed
+                    hoverScale: 1.12
+                    maxPull: 1.4
+                }
+                transform: [dismissBounce.scaleTransform, dismissBounce.translateTransform]
                 C.Icon {
                     anchors.centerIn: parent
                     width: 10; height: 10
@@ -304,6 +329,14 @@ Item {
                         : Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.16)
                     border.color: Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.50)
                     border.width: 1
+                    C.LiquidBounce {
+                        id: pillActBounce
+                        hovered: pillActMA.containsMouse
+                        pressed: pillActMA.pressed
+                        hoverScale: 1.08
+                        maxPull: 1.6
+                    }
+                    transform: [pillActBounce.scaleTransform, pillActBounce.translateTransform]
 
                     Text {
                         id: pillActText
