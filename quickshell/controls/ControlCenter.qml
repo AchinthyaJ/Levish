@@ -36,22 +36,33 @@ PanelWindow {
     property string panelMode: ""
     property string passwordFor: ""     // SSID whose password field is showing
 
+    readonly property real baseRight: Math.max(12, Math.min(300, anchorRight > 0 ? (anchorRight - flt) : 12))
+    readonly property real padX: Math.min(12, baseRight)
+
     // Margins are measured from the bar's bottom edge: one fillet above it
-    // puts the fillet shoulders beside the island.
+    // puts the fillet shoulders beside the island. 12px side and 20px bottom headroom
+    // let the liquid spring and warp wave overshoot without clipping.
     anchors { top: true; right: true }
     margins {
         top:   floating ? 10 : 0
-        right: Math.max(12, Math.min(300, anchorRight > 0 ? (anchorRight - flt) : 12))
+        right: baseRight - padX
     }
-    implicitWidth:  bodyW + 2 * flt
-    implicitHeight: col.implicitHeight + 32 + flt
+    implicitWidth:  bodyW + 2 * flt + 24
+    implicitHeight: col.implicitHeight + 32 + flt + 20
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.namespace: "levish-cc"
     WlrLayershell.layer:     WlrLayer.Top
     // On demand, so the password field can take typing without holding focus permanently.
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    visible: open || body.opacity > 0.01
+    visible: open || motion.bodyOpacity > 0.01
+
+    C.LiquidPanelMotion {
+        id: motion
+        open: ccPanel.open
+        collapsedScaleX: Math.max(0.24, ccPanel.anchorWidth / (ccPanel.bodyW + 2 * ccPanel.flt))
+        collapsedScaleY: 0.14
+    }
 
     onOpenChanged: if (!open) { panelMode = ""; passwordFor = ""; _optimisticProfile = "" }
 
@@ -161,21 +172,27 @@ PanelWindow {
 
     readonly property var profileLabels: ({ "power-saver": "Saver", "balanced": "Balanced", "performance": "Performance" })
 
-    // ── Animated body: grows out of the island ───────────────────────────
+    // ── Animated body: pours out of the island ───────────────────────────
     Item {
-        id: body
+        id: warpHost
         anchors.fill: parent
-        opacity: ccPanel.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
-        transform: Scale {
-            origin.x: ccPanel.flt + ccPanel.bodyW - ccPanel.anchorWidth / 2
-            origin.y: 0
-            xScale: ccPanel.open ? 1 : Math.max(0.2, ccPanel.anchorWidth / (ccPanel.bodyW + 2 * ccPanel.flt))
-            yScale: ccPanel.open ? 1 : 0.3
-            Behavior on xScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
-        }
+        Item {
+            id: body
+            x: ccPanel.padX; y: 0
+        width: ccPanel.bodyW + 2 * ccPanel.flt
+        height: col.implicitHeight + 32 + ccPanel.flt
+        opacity: motion.bodyOpacity
+
+        transform: [
+            Scale {
+                origin.x: ccPanel.flt + ccPanel.bodyW - ccPanel.anchorWidth / 2
+                origin.y: 0
+                xScale: motion.scaleX
+                yScale: motion.scaleY
+            },
+            Translate { y: motion.offsetY }
+        ]
 
         // Floating: a rounded glass card. Unified: the shape that flows out of the bar.
         Rectangle {
@@ -189,6 +206,8 @@ PanelWindow {
                 radius: 22
                 active: Pal.Palette.liquidGlass
                 ink: Pal.Palette.ink
+                rimStrength: 1.0 + motion.crestGlow * 0.9
+                sheenStrength: 1.0 + motion.crestGlow * 1.1
             }
         }
         C.DropShape {
@@ -197,8 +216,26 @@ PanelWindow {
             fillet: ccPanel.flt
             radius: Theme.dropRadius
             fillColor: Pal.Palette.glass
-            edgeColor: Pal.Palette.glassEdge
+            edgeColor: motion.crestGlow > 0.01
+                ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, Math.min(0.45, Pal.Palette.glassEdge.a + motion.crestGlow * 0.22))
+                : Pal.Palette.glassEdge
             morphColor: Pal.Palette.glassMorph
+        }
+
+        // Specular liquid crest flash sweeping across the glass as it opens.
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: ccPanel.flt
+            anchors.rightMargin: ccPanel.flt
+            radius: ccPanel.floating ? 22 : Theme.dropRadius
+            visible: motion.crestGlow > 0.005
+            opacity: motion.crestGlow * (Pal.Palette.liquidGlass ? 0.16 : 0.10)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.9) }
+                GradientStop { position: 0.35; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.25) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
         }
 
         ColumnLayout {
@@ -206,6 +243,16 @@ PanelWindow {
             x: ccPanel.flt + 16; y: ccPanel.flt + 16
             width: ccPanel.bodyW - 32
             spacing: 12
+            opacity: motion.contentOpacity
+            transform: [
+                Scale {
+                    origin.x: col.width / 2
+                    origin.y: 0
+                    xScale: motion.contentScale
+                    yScale: motion.contentScale
+                },
+                Translate { y: motion.contentOffsetY }
+            ]
 
             // ── Header: title, battery readout, close ───────────────────
             RowLayout {
@@ -924,5 +971,13 @@ PanelWindow {
 
             Item { Layout.preferredHeight: 2 }
         }
+    }
+    }
+
+    C.LiquidWarpOverlay {
+        sourceItem: warpHost
+        motion: motion
+        anchorX: (ccPanel.padX + ccPanel.flt + ccPanel.bodyW - ccPanel.anchorWidth / 2) / Math.max(1, warpHost.width)
+        anchorY: 0.0
     }
 }

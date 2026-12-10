@@ -26,33 +26,44 @@ PanelWindow {
     anchors { top: true; left: true }
     // Margins are measured from the bar's bottom edge (its exclusive zone), so one
     // fillet above that edge puts the curved shoulders beside the island.
-    // Start the window one fillet above the bar's bottom edge, so the curved
-    // shoulders sit beside the island's bottom and the wall meets it directly.
-    // The top margin is measured from the bar's exclusive zone, so the bar's height is already included.
-    margins { top: floating ? 10 : 0; left: anchorLeft - flt }
-    implicitWidth: bodyW + 2 * flt
-    implicitHeight: col.implicitHeight + 40 + flt
+    // 16px side and 20px bottom transparent headroom let the liquid spring and warp wave overshoot without clipping.
+    margins { top: floating ? 10 : 0; left: anchorLeft - flt - 16 }
+    implicitWidth: bodyW + 2 * flt + 32
+    implicitHeight: col.implicitHeight + 40 + flt + 20
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.namespace: "levish-panel"
     WlrLayershell.layer: WlrLayer.Top
-    visible: open || body.opacity > 0.01
+    visible: open || motion.bodyOpacity > 0.01
+
+    C.LiquidPanelMotion {
+        id: motion
+        open: panel.open
+        collapsedScaleX: Math.max(0.22, panel.anchorWidth / (panel.bodyW + 2 * panel.flt))
+        collapsedScaleY: 0.14
+    }
 
     Item {
-        id: body
+        id: warpHost
         anchors.fill: parent
-        opacity: panel.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
-        // Grow from the island: start narrow (island width) and short, scale up to full size.
-        transform: Scale {
-            origin.x: panel.flt + panel.anchorWidth / 2
-            origin.y: 0
-            xScale: panel.open ? 1 : Math.max(0.2, panel.anchorWidth / (panel.bodyW + 2 * panel.flt))
-            yScale: panel.open ? 1 : 0.3
-            Behavior on xScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
-            Behavior on yScale { NumberAnimation { duration: Theme.dur(190); easing.type: Easing.OutCubic } }
-        }
+        Item {
+            id: body
+            x: 16; y: 0
+        width: panel.bodyW + 2 * panel.flt
+        height: col.implicitHeight + 40 + panel.flt
+        opacity: motion.bodyOpacity
+
+        // Liquid pour from the island: Y drops down fast while X flares outward with gel rebound.
+        transform: [
+            Scale {
+                origin.x: panel.flt + panel.anchorWidth / 2
+                origin.y: 0
+                xScale: motion.scaleX
+                yScale: motion.scaleY
+            },
+            Translate { y: motion.offsetY }
+        ]
 
         // Floating: a rounded glass card. Unified: the shape that flows out of the bar.
         Rectangle {
@@ -62,7 +73,11 @@ PanelWindow {
             color: Pal.Palette.glass
             border.color: Pal.Palette.glassEdge
             border.width: Pal.Palette.liquidGlass ? 0 : 1
-            C.GlassHighlight { radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
+            C.GlassHighlight {
+                radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false
+                rimStrength: 1.0 + motion.crestGlow * 0.9
+                sheenStrength: 1.0 + motion.crestGlow * 1.1
+            }
         }
         C.DropShape {
             visible: !panel.floating
@@ -70,8 +85,26 @@ PanelWindow {
             fillet: panel.flt
             radius: Theme.dropRadius
             fillColor: Pal.Palette.glass
-            edgeColor: Pal.Palette.glassEdge
+            edgeColor: motion.crestGlow > 0.01
+                ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, Math.min(0.45, Pal.Palette.glassEdge.a + motion.crestGlow * 0.22))
+                : Pal.Palette.glassEdge
             morphColor: Pal.Palette.glassMorph
+        }
+
+        // Specular liquid crest flash sweeping gently across the curved face as it opens.
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: panel.flt
+            anchors.rightMargin: panel.flt
+            radius: panel.floating ? 22 : Theme.dropRadius
+            visible: motion.crestGlow > 0.005
+            opacity: motion.crestGlow * (Pal.Palette.liquidGlass ? 0.16 : 0.10)
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.9) }
+                GradientStop { position: 0.35; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.25) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
         }
 
         // The whole panel is one hover target, so moving within it never closes it.
@@ -82,6 +115,16 @@ PanelWindow {
             x: panel.flt + 14; y: panel.flt + 16
             width: panel.bodyW - 28
             spacing: 8
+            opacity: motion.contentOpacity
+            transform: [
+                Scale {
+                    origin.x: col.width / 2
+                    origin.y: 0
+                    xScale: motion.contentScale
+                    yScale: motion.contentScale
+                },
+                Translate { y: motion.contentOffsetY }
+            ]
 
             // ── Top row ────────────────────────────────────────────
             RowLayout {
@@ -192,5 +235,13 @@ PanelWindow {
                 }
             }
         }
+    }
+    }
+
+    C.LiquidWarpOverlay {
+        sourceItem: warpHost
+        motion: motion
+        anchorX: (16 + panel.flt + panel.anchorWidth / 2) / Math.max(1, warpHost.width)
+        anchorY: 0.0
     }
 }

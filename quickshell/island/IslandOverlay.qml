@@ -51,6 +51,7 @@ Scope {
         property string snapCorner: "center" // "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right"
         readonly property bool isDetached: snapCorner !== "center"
         readonly property real curFlt: (root.floating || isDetached) ? 0 : root.flt
+        readonly property bool bottomOrigin: overlay.snapCorner.indexOf("bottom") !== -1 || (!overlay.isDetached && root.atBottom)
 
         anchors {
             top: isDetached ? (snapCorner === "top-left" || snapCorner === "top-right") : !root.atBottom
@@ -61,17 +62,25 @@ Scope {
         margins {
             top: (snapCorner === "top-left" || snapCorner === "top-right") ? 46 : (root.floating ? 10 : 0)
             bottom: (snapCorner === "bottom-left" || snapCorner === "bottom-right") ? 16 : (root.floating ? 10 : 0)
-            left: (snapCorner === "top-left" || snapCorner === "bottom-left") ? 16 : 0
-            right: (snapCorner === "top-right" || snapCorner === "bottom-right") ? 16 : 0
+            left: 0
+            right: 0
         }
-        implicitWidth: root.bodyW + 2 * overlay.curFlt
-        implicitHeight: Math.min(630, cardCol.implicitHeight + 28 + overlay.curFlt)
+        implicitWidth: root.bodyW + 2 * overlay.curFlt + 32
+        implicitHeight: Math.min(630, cardCol.implicitHeight + 28 + overlay.curFlt) + 20
         color: "transparent"
         exclusiveZone: 0
         WlrLayershell.namespace: "levish-island"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        visible: root.open || body.opacity > 0.01
+        visible: root.open || motion.bodyOpacity > 0.01
+
+        C.LiquidPanelMotion {
+            id: motion
+            open: root.open
+            fromBottom: overlay.bottomOrigin
+            collapsedScaleX: Math.max(0.24, root.anchorWidth / (root.bodyW + 2 * overlay.curFlt))
+            collapsedScaleY: 0.14
+        }
 
         property string reminderStep: "text"      // "text" (type it) | "time" (set HH:MM)
         property string reminderScope: "app"      // "app" | "all"
@@ -216,19 +225,26 @@ Scope {
             }
 
             Item {
-                id: body
+                id: warpHost
                 anchors.fill: parent
-                opacity: root.open ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
 
-                transform: Scale {
-                    origin.x: body.width / 2
-                    origin.y: (overlay.snapCorner.indexOf("bottom") !== -1 || (!overlay.isDetached && root.atBottom)) ? body.height : 0
-                    xScale: root.open ? 1.0 : Math.max(0.2, root.anchorWidth / (root.bodyW + 2 * overlay.curFlt))
-                    yScale: root.open ? 1.0 : 0.2
-                    Behavior on xScale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
-                    Behavior on yScale { NumberAnimation { duration: Theme.dur(180); easing.type: Easing.OutCubic } }
-                }
+                Item {
+                    id: body
+                    x: 16
+                    y: overlay.bottomOrigin ? 20 : 0
+                width: root.bodyW + 2 * overlay.curFlt
+                height: Math.min(630, cardCol.implicitHeight + 28 + overlay.curFlt)
+                opacity: motion.bodyOpacity
+
+                transform: [
+                    Scale {
+                        origin.x: body.width / 2
+                        origin.y: overlay.bottomOrigin ? body.height : 0
+                        xScale: motion.scaleX
+                        yScale: motion.scaleY
+                    },
+                    Translate { y: motion.offsetY }
+                ]
 
                 // Islands or detached corner mode: rounded glass card. Unified centered mode: concave-fillet DropShape growing out of the pill/bar.
                 Rectangle {
@@ -238,7 +254,11 @@ Scope {
                     color: Pal.Palette.glass
                     border.color: Pal.Palette.glassEdge
                     border.width: Pal.Palette.liquidGlass ? 0 : 1
-                    C.GlassHighlight { radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+                    C.GlassHighlight {
+                        radius: 22; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink
+                        rimStrength: 1.0 + motion.crestGlow * 0.9
+                        sheenStrength: 1.0 + motion.crestGlow * 1.1
+                    }
                 }
 
                 C.DropShape {
@@ -247,9 +267,27 @@ Scope {
                     fillet: overlay.curFlt
                     radius: Theme.dropRadius
                     fillColor: Pal.Palette.glass
-                    edgeColor: Pal.Palette.glassEdge
+                    edgeColor: motion.crestGlow > 0.01
+                        ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, Math.min(0.45, Pal.Palette.glassEdge.a + motion.crestGlow * 0.22))
+                        : Pal.Palette.glassEdge
                     morphColor: Pal.Palette.glassMorph
                     inverted: root.atBottom
+                }
+
+                // Specular liquid crest flash sweeping across the glass as the pill morphs open.
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.leftMargin: overlay.curFlt
+                    anchors.rightMargin: overlay.curFlt
+                    radius: (root.floating || overlay.isDetached) ? 22 : Theme.dropRadius
+                    visible: motion.crestGlow > 0.005
+                    opacity: motion.crestGlow * (Pal.Palette.liquidGlass ? 0.16 : 0.10)
+                    gradient: Gradient {
+                        orientation: Gradient.Vertical
+                        GradientStop { position: overlay.bottomOrigin ? 1.0 : 0.0; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.9) }
+                        GradientStop { position: overlay.bottomOrigin ? 0.65 : 0.35; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.25) }
+                        GradientStop { position: overlay.bottomOrigin ? 0.0 : 1.0; color: "transparent" }
+                    }
                 }
 
                 // Inline tooltip pill for header badges (avoids Wayland popup window conflicts)
@@ -279,6 +317,7 @@ Scope {
                 }
 
                 Flickable {
+                    id: contentFlick
                     anchors {
                         left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom
                         leftMargin: overlay.curFlt + 6; rightMargin: overlay.curFlt + 6
@@ -288,6 +327,16 @@ Scope {
                     contentHeight: cardCol.implicitHeight + 10
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+                    opacity: motion.contentOpacity
+                    transform: [
+                        Scale {
+                            origin.x: contentFlick.width / 2
+                            origin.y: overlay.bottomOrigin ? contentFlick.height : 0
+                            xScale: motion.contentScale
+                            yScale: motion.contentScale
+                        },
+                        Translate { y: motion.contentOffsetY }
+                    ]
 
                     ColumnLayout {
                         id: cardCol
@@ -1900,6 +1949,14 @@ Scope {
                         }
                     }
                 }
+            }
+            }
+
+            C.LiquidWarpOverlay {
+                sourceItem: warpHost
+                motion: motion
+                anchorX: 0.5
+                anchorY: overlay.bottomOrigin ? 1.0 : 0.0
             }
         }
     }

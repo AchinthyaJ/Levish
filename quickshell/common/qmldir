@@ -3,6 +3,8 @@ DropShape 1.0 DropShape.qml
 GlassHighlight 1.0 GlassHighlight.qml
 Icon 1.0 Icon.qml
 LiquidBounce 1.0 LiquidBounce.qml
+LiquidPanelMotion 1.0 LiquidPanelMotion.qml
+LiquidWarpOverlay 1.0 LiquidWarpOverlay.qml
 Ring 1.0 Ring.qml
 ThemeStore 1.0 ThemeStore.qml
 singleton Palette 1.0 Palette.qml

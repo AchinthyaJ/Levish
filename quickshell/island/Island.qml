@@ -27,6 +27,16 @@ Item {
     onHoveredChanged: if (root.islandState) root.islandState.notifHoverPaused = (root.hovered && root.mode === "notification")
     onModeChanged: if (root.islandState) root.islandState.notifHoverPaused = (root.hovered && root.mode === "notification")
     readonly property bool reducedMotion: root.themeStore ? root.themeStore.reducedMotion : false
+    property real anchorStretch: 0.0
+    onOpenChanged: {
+        if (!reducedMotion) anchorPulse.restart()
+        else anchorStretch = 0.0
+    }
+    SequentialAnimation {
+        id: anchorPulse
+        NumberAnimation { target: root; property: "anchorStretch"; to: 1.0; duration: 95; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "anchorStretch"; to: 0.0; duration: 310; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+    }
 
     readonly property real targetContentW: {
         if (mode === "osd") return osdRow.implicitWidth
@@ -76,7 +86,24 @@ Item {
             dampingX: 0.28
             dampingY: 0.26
         }
-        transform: [pillBounce.scaleTransform, pillBounce.translateTransform]
+        Scale {
+            id: anchorScale
+            origin.x: pill.width / 2
+            origin.y: (root.bar && root.bar.atBottom) ? 0 : pill.height
+            xScale: 1.0 + root.anchorStretch * 0.032
+            yScale: 1.0 + root.anchorStretch * 0.085
+        }
+        Translate {
+            id: anchorTranslate
+            y: (root.bar && root.bar.atBottom ? -1 : 1) * root.anchorStretch * 2.4
+                + (root.open ? (root.bar && root.bar.atBottom ? -0.8 : 0.8) : 0.0)
+        }
+        transform: [
+            pillBounce.scaleTransform,
+            pillBounce.translateTransform,
+            anchorScale,
+            anchorTranslate
+        ]
 
         // Glass sheen on the island pill (only when it is a glass island, not the unified bar).
         C.GlassHighlight {

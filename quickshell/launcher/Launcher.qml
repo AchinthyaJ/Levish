@@ -21,20 +21,26 @@ PanelWindow {
     readonly property int iconPx: themeStore ? themeStore.launcherIconSize : 42
     readonly property int gridColumns: themeStore ? themeStore.launcherColumns : 5
 
-    visible: open
+    visible: open || motion.bodyOpacity > 0.01
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: 0
-    color: Pal.Palette.liquidGlass ? "#0a000000" : "#22000000"
+    color: Qt.rgba(0, 0, 0, (Pal.Palette.liquidGlass ? 0.04 : 0.135) * motion.bodyOpacity)
     WlrLayershell.namespace: "levish-launcher"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: win.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    C.LiquidPanelMotion {
+        id: motion
+        open: win.open
+        collapsedScaleX: 0.62
+        collapsedScaleY: 0.58
+    }
 
     onOpenChanged: {
         if (open) {
             search.text = ""
             activeCategory = "All"
             search.forceActiveFocus()
-            enterAnim.restart()
         }
     }
 
@@ -100,41 +106,80 @@ PanelWindow {
     // Dismiss when clicking outside panel
     MouseArea {
         anchors.fill: parent
+        enabled: win.open
         onClicked: win.closeRequested()
     }
 
-    Rectangle {
-        id: panel
-        width: Math.min(840, Math.round(win.width * 0.42))
-        height: Math.min(620, Math.round(win.height * 0.62))
+    Item {
+        id: warpStage
         anchors.centerIn: parent
-        radius: 24
-        color: Pal.Palette.glass
-        border.color: Pal.Palette.glassEdge
-        border.width: Pal.Palette.liquidGlass ? 0 : 1
-        C.GlassHighlight { radius: 24; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+        width: Math.min(840, Math.round(win.width * 0.42)) + 56
+        height: Math.min(620, Math.round(win.height * 0.62)) + 56
 
-        opacity: 0
-        scale: 0.95
-        NumberAnimation {
-            id: enterAnim
-            target: panel
-            properties: "opacity,scale"
-            from: 0; to: 1
-            duration: Theme.dur(200)
-            easing.type: Easing.OutCubic
-        }
-
-        // Catch clicks within panel
-        MouseArea {
+        Item {
+            id: warpHost
             anchors.fill: parent
-            onClicked: {}
-        }
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 20
-            spacing: 12
+            Rectangle {
+                id: panel
+                width: warpStage.width - 56
+                height: warpStage.height - 56
+                anchors.centerIn: parent
+                radius: 24
+                color: Pal.Palette.glass
+                border.color: Pal.Palette.glassEdge
+                border.width: Pal.Palette.liquidGlass ? 0 : 1
+                C.GlassHighlight { radius: 24; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+
+                opacity: motion.bodyOpacity
+                transform: [
+                    Scale {
+                        origin.x: panel.width / 2
+                        origin.y: panel.height / 2
+                        xScale: motion.scaleX
+                        yScale: motion.scaleY
+                    },
+                    Translate {
+                        y: motion.offsetY * 0.45
+                    }
+                ]
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 24
+                    z: 20
+                    enabled: false
+                    opacity: motion.crestGlow * 0.14
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Pal.Palette.ink }
+                        GradientStop { position: 0.45; color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.25) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                }
+
+                // Catch clicks within panel
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {}
+                }
+
+                ColumnLayout {
+                    id: contentCol
+                    anchors.fill: parent
+                    anchors.margins: 20
+                    spacing: 12
+                    opacity: motion.contentOpacity
+                    transform: [
+                        Scale {
+                            origin.x: contentCol.width / 2
+                            origin.y: contentCol.height / 2
+                            xScale: motion.contentScale
+                            yScale: motion.contentScale
+                        },
+                        Translate {
+                            y: motion.contentOffsetY * 0.45
+                        }
+                    ]
 
             // ── Top Header: Title, Category Pills, View Mode Switcher ──────
             RowLayout {
@@ -591,6 +636,15 @@ PanelWindow {
                     font.pixelSize: Theme.fs(10)
                 }
             }
+        }
+            }
+        }
+
+        C.LiquidWarpOverlay {
+            sourceItem: warpHost
+            motion: motion
+            anchorX: 0.5
+            anchorY: 0.5
         }
     }
 }

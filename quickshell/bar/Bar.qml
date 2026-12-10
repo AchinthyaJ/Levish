@@ -30,6 +30,27 @@ PanelWindow {
 
     property bool perfOpen: false
     property bool statusOpen: false
+    property real perfAnchorPull: 0.0
+    property real statusAnchorPull: 0.0
+    readonly property bool _motionOn: !(bar.themeStore && bar.themeStore.reducedMotion)
+    onPerfOpenChanged: {
+        if (_motionOn) perfPulse.restart()
+        else perfAnchorPull = 0.0
+    }
+    onStatusOpenChanged: {
+        if (_motionOn) statusPulse.restart()
+        else statusAnchorPull = 0.0
+    }
+    SequentialAnimation {
+        id: perfPulse
+        NumberAnimation { target: bar; property: "perfAnchorPull"; to: 1.0; duration: 95; easing.type: Easing.OutCubic }
+        NumberAnimation { target: bar; property: "perfAnchorPull"; to: 0.0; duration: 310; easing.type: Easing.OutBack; easing.overshoot: 1.35 }
+    }
+    SequentialAnimation {
+        id: statusPulse
+        NumberAnimation { target: bar; property: "statusAnchorPull"; to: 1.0; duration: 95; easing.type: Easing.OutCubic }
+        NumberAnimation { target: bar; property: "statusAnchorPull"; to: 0.0; duration: 310; easing.type: Easing.OutBack; easing.overshoot: 1.35 }
+    }
     property bool powerOpen: false
     property bool settingsOpen: false
     property bool islandOpen: false
@@ -461,6 +482,17 @@ PanelWindow {
             radius: bar.islandRadius; color: Pal.Palette.glass
             C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
+            transform: [
+                Scale {
+                    origin.x: capPerf.width / 2
+                    origin.y: bar.atBottom ? 0 : capPerf.height
+                    xScale: 1.0 + bar.perfAnchorPull * 0.025
+                    yScale: 1.0 + bar.perfAnchorPull * 0.08
+                },
+                Translate {
+                    y: (bar.atBottom ? -1 : 1) * bar.perfAnchorPull * 2.2
+                }
+            ]
         }
         Rectangle {
             id: capWork
@@ -497,6 +529,17 @@ PanelWindow {
             radius: bar.islandRadius; color: Pal.Palette.glass
             C.GlassHighlight { radius: bar.islandRadius; active: Pal.Palette.liquidGlass && bar.islands; ink: Pal.Palette.ink }
             border.width: barBackground.capsuleBorderW; border.color: barBackground.capsuleEdge
+            transform: [
+                Scale {
+                    origin.x: capStatus.width / 2
+                    origin.y: bar.atBottom ? 0 : capStatus.height
+                    xScale: 1.0 + bar.statusAnchorPull * 0.025
+                    yScale: 1.0 + bar.statusAnchorPull * 0.08
+                },
+                Translate {
+                    y: (bar.atBottom ? -1 : 1) * bar.statusAnchorPull * 2.2
+                }
+            ]
         }
         Rectangle {
             id: capTray
@@ -538,7 +581,23 @@ PanelWindow {
                     impulse: 0.035
                     maxPull: 1.6
                 }
-                transform: [perfBounce.scaleTransform, perfBounce.translateTransform]
+                Scale {
+                    id: perfAnchorScale
+                    origin.x: perfZone.width / 2
+                    origin.y: bar.atBottom ? 0 : perfZone.height
+                    xScale: 1.0 + bar.perfAnchorPull * 0.025
+                    yScale: 1.0 + bar.perfAnchorPull * 0.08
+                }
+                Translate {
+                    id: perfAnchorTranslate
+                    y: (bar.atBottom ? -1 : 1) * bar.perfAnchorPull * 2.2
+                }
+                transform: [
+                    perfBounce.scaleTransform,
+                    perfBounce.translateTransform,
+                    perfAnchorScale,
+                    perfAnchorTranslate
+                ]
                 Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                 Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
                 C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass && (perfMA.containsMouse || bar.perfOpen); ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
@@ -996,7 +1055,23 @@ PanelWindow {
                         impulse: 0.035
                         maxPull: 1.6
                     }
-                    transform: [statusBounce.scaleTransform, statusBounce.translateTransform]
+                    Scale {
+                        id: statusAnchorScale
+                        origin.x: statusZone.width / 2
+                        origin.y: bar.atBottom ? 0 : statusZone.height
+                        xScale: 1.0 + bar.statusAnchorPull * 0.025
+                        yScale: 1.0 + bar.statusAnchorPull * 0.08
+                    }
+                    Translate {
+                        id: statusAnchorTranslate
+                        y: (bar.atBottom ? -1 : 1) * bar.statusAnchorPull * 2.2
+                    }
+                    transform: [
+                        statusBounce.scaleTransform,
+                        statusBounce.translateTransform,
+                        statusAnchorScale,
+                        statusAnchorTranslate
+                    ]
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
                     Behavior on border.color { ColorAnimation { duration: Theme.dur(150) } }
                     C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass && (statusMA.containsMouse || bar.statusOpen); ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
