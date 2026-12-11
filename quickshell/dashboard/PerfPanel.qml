@@ -13,6 +13,7 @@ PanelWindow {
     required property var store
     property bool open: false
     property bool hovered: hover.containsMouse
+    signal closeRequested()
     // Geometry of the island this panel drops from (screen pixels).
     property real anchorLeft: 0
     property real anchorWidth: 200
@@ -33,7 +34,8 @@ PanelWindow {
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.namespace: "levish-panel"
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     visible: open || motion.bodyOpacity > 0.01
 
     C.LiquidPanelMotion {
@@ -46,6 +48,16 @@ PanelWindow {
     Item {
         id: warpHost
         anchors.fill: parent
+        focus: panel.open
+        Keys.onEscapePressed: panel.closeRequested()
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            enabled: panel.open
+            acceptedButtons: Qt.AllButtons
+            onPressed: panel.closeRequested()
+        }
 
         Item {
             id: body
@@ -53,6 +65,15 @@ PanelWindow {
         width: panel.bodyW + 2 * panel.flt
         height: col.implicitHeight + 40 + panel.flt
         opacity: motion.bodyOpacity
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.leftMargin: panel.flt
+            anchors.rightMargin: panel.flt
+            z: -1
+            acceptedButtons: Qt.AllButtons
+            onPressed: {}
+        }
 
         // Liquid pour from the island: Y drops down fast while X flares outward with gel rebound.
         transform: [
@@ -112,8 +133,8 @@ PanelWindow {
 
         ColumnLayout {
             id: col
-            x: panel.flt + 14; y: panel.flt + 16
-            width: panel.bodyW - 28
+            x: panel.flt + 16; y: panel.flt + 16
+            width: panel.bodyW - 32
             spacing: 8
             opacity: motion.contentOpacity
             transform: [
@@ -158,7 +179,7 @@ PanelWindow {
                     Layout.preferredHeight: 150
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 10
+                        spacing: 12
                         C.Ring {
                             Layout.preferredWidth: 84; Layout.preferredHeight: 84
                             value: parseFloat(panel.store.disk) || 0
@@ -182,7 +203,7 @@ PanelWindow {
                         anchors.fill: parent
                         spacing: 4
                         RowLayout {
-                            spacing: 6
+                            spacing: 8
                             C.Icon { kind: "network"; tint: Pal.Palette.accent; width: 14; height: 14 }
                             Text { text: "Network"; color: Pal.Palette.accent; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                         }
@@ -204,7 +225,7 @@ PanelWindow {
                         anchors.fill: parent
                         spacing: 4
                         RowLayout {
-                            spacing: 6
+                            spacing: 8
                             Rectangle {
                                 width: ramTag.implicitWidth + 10; height: 16; radius: 5
                                 color: Pal.Palette.liquidGlass ? Qt.rgba(Pal.Palette.accent.r, Pal.Palette.accent.g, Pal.Palette.accent.b, 0.10) : "transparent"

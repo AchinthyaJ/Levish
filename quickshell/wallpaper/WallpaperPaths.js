@@ -7,7 +7,7 @@
 
 // Directories scanned for wallpapers. Only generic locations: no user project paths.
 function scanRoots(home, xdgPictures, customFolder) {
-    const roots = ["/usr/share/hypr", "/usr/share/backgrounds", "/usr/share/wallpapers"]
+    const roots = ["/usr/share/hypr", "/usr/local/share/hypr", "/usr/share/backgrounds", "/usr/share/wallpapers"]
     const pictures = xdgPictures && xdgPictures !== "" ? xdgPictures : (home + "/Pictures")
     roots.push(pictures)
     if (customFolder && customFolder !== "") roots.push(customFolder)
@@ -60,6 +60,7 @@ function applyCommand(entries, fitMode, confFile, logFile) {
     const script =
         'mkdir -p "$(dirname "$2")" && '
         + 'printf "%s" "$1" > "$2" && '
+        + 'command -v hyprpaper >/dev/null 2>&1 || exit 0; '
         + 'pkill -x hyprpaper 2>/dev/null; sleep 0.15; '
         + 'setsid hyprpaper -c "$2" >"$3" 2>&1 &'
     return ["sh", "-c", script, "sh", conf, confFile, logFile]

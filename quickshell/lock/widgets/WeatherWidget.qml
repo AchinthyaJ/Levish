@@ -49,7 +49,7 @@ Ctrl.GlassCard {
         Text {
             text: root.tempStr
             color: "#f5f9fd"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(13 * root.screenScale)
             font.weight: Font.Bold
         }
@@ -63,7 +63,7 @@ Ctrl.GlassCard {
         Text {
             text: root.conditionStr
             color: "#c2d3e4"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(12 * root.screenScale)
             font.weight: Font.Medium
             elide: Text.ElideRight
@@ -74,7 +74,7 @@ Ctrl.GlassCard {
             visible: root.locationStr !== ""
             text: "(" + root.locationStr + ")"
             color: "#7e95ab"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(11 * root.screenScale)
             elide: Text.ElideRight
             Layout.maximumWidth: Math.round(100 * root.screenScale)

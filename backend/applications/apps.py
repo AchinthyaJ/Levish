@@ -11,11 +11,33 @@ from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
-DESKTOP_DIRS = [
-    Path.home() / ".local/share/applications",
-    Path("/usr/share/applications"),
-    Path("/usr/local/share/applications"),
-]
+def build_desktop_dirs() -> List[Path]:
+    """Build XDG + Snap + Flatpak desktop entry search directories without duplicates."""
+    candidates = [
+        Path.home() / ".local/share/applications",
+        Path.home() / ".local/share/flatpak/exports/share/applications",
+        Path("/usr/local/share/applications"),
+        Path("/usr/share/applications"),
+        Path("/var/lib/flatpak/exports/share/applications"),
+        Path("/var/lib/snapd/desktop/applications"),
+    ]
+    xdg_dirs = os.environ.get("XDG_DATA_DIRS", "")
+    for entry in xdg_dirs.split(":"):
+        entry = entry.strip()
+        if entry:
+            candidates.append(Path(entry) / "applications")
+
+    seen = set()
+    result: List[Path] = []
+    for path in candidates:
+        key = str(path)
+        if key not in seen:
+            seen.add(key)
+            result.append(path)
+    return result
+
+
+DESKTOP_DIRS = build_desktop_dirs()
 
 # Field codes to strip from Exec=
 _FIELD_CODE_RE = re.compile(r"%[uUfFdDnNiIcCkvmBb]")

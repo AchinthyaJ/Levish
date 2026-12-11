@@ -25,7 +25,7 @@ RowLayout {
             Text { text: "Battery"; color: Pal.Palette.text; font.pixelSize: Theme.fs(13); font.weight: Font.Medium; Layout.fillWidth: true }
             Text {
                 text: row.battery.percent + "%"
-                color: Pal.Palette.muted; font.pixelSize: Theme.fs(11); font.family: "JetBrains Mono"
+                color: Pal.Palette.muted; font.pixelSize: Theme.fs(11); font.family: Pal.Palette.fontFamily
             }
         }
         Rectangle {

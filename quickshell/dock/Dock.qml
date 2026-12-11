@@ -180,9 +180,9 @@ PanelWindow {
             onHoveredChanged: win.hoverChanged(hovered)
         }
 
-        // Subtle multi-layer glass shadow
+        // Subtle multi-layer glass shadow (classic mode only; in Liquid Glass it blurs into a second box)
         Repeater {
-            model: [1, 3, 5]
+            model: !Pal.Palette.liquidGlass && win.dockConfig.shadow > 0 ? [1, 3, 5] : []
             Rectangle {
                 required property int modelData
                 x: win.vertical ? 2 - modelData : -modelData
@@ -195,15 +195,23 @@ PanelWindow {
             }
         }
 
-        // Neutral translucent glass container with hairline border
+        // Neutral translucent glass container with Liquid Glass edge highlight
         Rectangle {
             anchors.fill: parent
             radius: win.dockConfig.cornerRadius
-            color: win.dockConfig.glassColor ? win.dockConfig.glassColor : Pal.Palette.dockGlass
+            color: Pal.Palette.liquidGlass
+                ? Qt.rgba(Pal.Palette.barBaseRgb.r, Pal.Palette.barBaseRgb.g, Pal.Palette.barBaseRgb.b, Pal.Palette.dockGlass.a)
+                : (win.dockConfig.glassColor ? win.dockConfig.glassColor : Pal.Palette.dockGlass)
             border.color: win.dockConfig.edgeColor
             border.width: Pal.Palette.liquidGlass ? 0 : 1
             Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
-            C.GlassHighlight { radius: parent.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink }
+            C.GlassHighlight {
+                radius: parent.radius
+                active: Pal.Palette.liquidGlass
+                ink: Pal.Palette.ink
+                rimStrength: 1.05
+                sheenStrength: 1.05
+            }
         }
 
         // Items laid out along the dock: a row on the bottom or top edge, a column on the sides.

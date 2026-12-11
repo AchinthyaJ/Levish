@@ -19,8 +19,13 @@ QtObject {
     readonly property color sidebar: store ? store.paletteSidebar : Theme.sidebarBg
     readonly property color text: store ? store.paletteText : Theme.text
     readonly property color textPrimary: text
-    readonly property color textSecondary: store ? store.paletteTextSecondary : Theme.textSecondary
-    readonly property color muted: store ? store.paletteMuted : Theme.muted
+    readonly property color textSecondary: liquidGlass
+        ? Qt.rgba(ink.r, ink.g, ink.b, 0.84)
+        : (store ? store.paletteTextSecondary : Theme.textSecondary)
+    readonly property color muted: liquidGlass
+        ? Qt.rgba(ink.r, ink.g, ink.b, 0.64)
+        : (store ? store.paletteMuted : Theme.muted)
+    readonly property string fontFamily: store ? store.fontFamily : Theme.fontFamily
     readonly property color ink: store ? store.paletteInk : "#ffffff"
     readonly property color iconTile: store ? store.paletteIconTile : Theme.iconTile
     readonly property color ok: store ? store.paletteOk : Theme.ok

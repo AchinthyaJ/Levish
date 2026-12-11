@@ -18,7 +18,7 @@ Column {
             return Qt.formatTime(clock.now, withSec)
         }
         color: Pal.Palette.text
-        font.family: (themeStore && themeStore.fontFamily) ? themeStore.fontFamily : "JetBrains Mono"
+        font.family: (themeStore && themeStore.fontFamily) ? themeStore.fontFamily : Pal.Palette.fontFamily
         font.pixelSize: Theme.fs(14)
         font.weight: Font.Bold
     }
@@ -27,7 +27,7 @@ Column {
         visible: themeStore ? themeStore.showDate : true
         text: Qt.formatDate(clock.now, "ddd d MMM").toUpperCase()
         color: Pal.Palette.muted
-        font.family: (themeStore && themeStore.fontFamily) ? themeStore.fontFamily : "JetBrains Mono"
+        font.family: (themeStore && themeStore.fontFamily) ? themeStore.fontFamily : Pal.Palette.fontFamily
         font.pixelSize: Theme.fs(9)
         font.letterSpacing: 1
     }

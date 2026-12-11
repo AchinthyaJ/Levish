@@ -11,6 +11,7 @@
 //     before and after the boost, so a hover can only make the edge pop harder within the same safe
 //     range, never wash the surface white.
 import QtQuick
+import "Theme.js" as Theme
 
 ShaderEffect {
     id: root
@@ -60,11 +61,11 @@ ShaderEffect {
     transitions: [
         Transition {
             to: "hovered"
-            SpringAnimation { property: "boost"; spring: 4.5; damping: 0.45 }
+            SpringAnimation { property: "boost"; spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping }
         },
         Transition {
             from: "hovered"
-            SpringAnimation { property: "boost"; spring: 2.2; damping: 0.6 }
+            SpringAnimation { property: "boost"; spring: Theme.springGentle.spring; damping: Theme.springGentle.damping }
         }
     ]
 

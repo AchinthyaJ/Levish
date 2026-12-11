@@ -3,10 +3,12 @@
 // UseQApplication lets tray items open their native menus (SystemTrayItem.display needs it).
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
 import "common"
 import "common" as Pal
+import "hypr/HyprCompat.js" as HyprCompat
 import "bar"
 import "dashboard"
 import "controls"
@@ -31,9 +33,23 @@ ShellRoot {
     AudioService { id: audioService }
     // The colour palette reads its values from this store. Set through the alias import: the bare
     // name does not reach the singleton from this file.
+    property bool _hyprVersionReady: false
+    Process {
+        id: hyprVersionProc
+        command: ["hyprctl", "version", "-j"]
+        stdout: StdioCollector { id: hyprVersionOut }
+        onExited: (code) => {
+            if (code === 0) {
+                HyprCompat.setVersionFromOutput(hyprVersionOut.text)
+            }
+            root._hyprVersionReady = true
+            root.syncLayerBlur()
+        }
+    }
+
     Component.onCompleted: {
         Pal.Palette.store = themeStore
-        root.syncLayerBlur()
+        hyprVersionProc.running = true
     }
     readonly property var themeStoreObj: themeStore
     Data { id: dataStore }
@@ -48,7 +64,7 @@ ShellRoot {
     // the actual glass cards and panels.
     Process { id: blurProc }
     function syncLayerBlur() {
-        if (themeStore.status === "loading") return
+        if (!root._hyprVersionReady || themeStore.status === "loading") return
         const on = themeStore.surfaceStyle === "liquid"
         const blurLayers = [
             { name: "levish-blur-bar",           ns: "^levish-bar$" },
@@ -67,17 +83,8 @@ ShellRoot {
         const noBlurLayers = [
             { name: "levish-blur-workspaces",    ns: "^levish-workspaces$" }
         ]
-        const blurCfg = on
-            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 4, passes = 2, vibrancy = 0.85, vibrancy_darkness = 0.15, contrast = 1.06, brightness = 0.96, noise = 0.0, new_optimizations = true, popups = false } } })'
-            : 'hl.config({ decoration = { blur = { variant = "kawase", size = 7, passes = 4, vibrancy = 0.1696, vibrancy_darkness = 0.0, contrast = 0.8916, brightness = 1.0, noise = 0.0117, popups = false } } })'
-        const rules = blurLayers.map(r => on
-            ? 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = true, ignore_alpha = 0.02 })'
-            : 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
-        ).concat(noBlurLayers.map(r =>
-            'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
-        )).join("; ")
         blurProc.running = false
-        blurProc.command = ["hyprctl", "eval", blurCfg + "; " + rules]
+        blurProc.command = HyprCompat.blurCommand(on, blurLayers, noBlurLayers)
         blurProc.running = true
     }
     Connections {
@@ -127,7 +134,7 @@ ShellRoot {
                 if (list[i].focused) { cur = i; break }
             }
             const next = (cur + delta + list.length) % list.length
-            Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(list[next].id) + " })")
+            Hyprland.dispatch(HyprCompat.dispatchFocusWorkspace(list[next].id))
         }
     }
 
@@ -383,18 +390,21 @@ ShellRoot {
                     root.powerOpen = false
                     root.settingsOpen = false
                     root.islandOpen = false
+                    root.panelState = false
                     root.ccOpen = !root.ccOpen
                 }
                 onPowerClicked: {
                     root.ccOpen = false
                     root.settingsOpen = false
                     root.islandOpen = false
+                    root.panelState = false
                     root.powerOpen = !root.powerOpen
                 }
                 onSettingsClicked: {
                     root.ccOpen = false
                     root.powerOpen = false
                     root.islandOpen = false
+                    root.panelState = false
                     root.settingsOpen = !root.settingsOpen
                 }
                 onIslandClicked: {
@@ -409,6 +419,12 @@ ShellRoot {
                         root.islandScreenName = sName
                         root.islandOpen = true
                     }
+                }
+                onBackgroundClicked: {
+                    root.panelState = false
+                    root.ccOpen = false
+                    root.powerOpen = false
+                    root.islandOpen = false
                 }
                 onWorkspaceAction: root.suppressAutoOverlay(500)
                 perfOpen: root.panelState
@@ -437,6 +453,27 @@ ShellRoot {
                 anchorWidth: bar.islandWidth
             }
 
+            // Fullscreen click catcher underneath Overlay panels so clicking anywhere else closes them.
+            PanelWindow {
+                screen: monitor.modelData
+                visible: root.panelState || root.ccOpen || root.powerOpen
+                color: "transparent"
+                exclusiveZone: 0
+                WlrLayershell.namespace: "levish-panel-catch"
+                WlrLayershell.layer: WlrLayer.Top
+                anchors { top: true; bottom: true; left: true; right: true }
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: {
+                        root.panelState = false
+                        root.ccOpen = false
+                        root.powerOpen = false
+                    }
+                }
+            }
+
             PerfPanel {
                 screen: monitor.modelData
                 store: root.store
@@ -445,6 +482,7 @@ ShellRoot {
                 floating: bar.islands
                 barHeight: bar.implicitHeight   // islands fill the window, so this is their bottom edge
                 open: root.panelState
+                onCloseRequested: root.panelState = false
             }
 
             ControlCenter {

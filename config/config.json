@@ -3,7 +3,7 @@
     "accent": "#fb923c",
     "opacity": 0.12,
     "radius": 28,
-    "font_family": "JetBrains Mono",
+    "font_family": "SF Pro",
     "preset": "Tokyo Night",
     "surface_style": "liquid",
     "border": 0.12
@@ -64,7 +64,7 @@
   },
   "config_version": 1,
   "settings": {
-    "last_page": "about"
+    "last_page": "dock"
   },
   "palette": {
     "window": "#1c1511",

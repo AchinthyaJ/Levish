@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================
 # Levish — installer
+# Supports Arch Linux (and derivatives) and Ubuntu / Debian.
 # Works both from a local git clone and standalone (`curl ... | bash`):
-#   1. Installs Arch dependencies + noctalia-qs (AUR)
+#   1. Installs system dependencies + Quickshell (noctalia-qs / quickshell)
 #   2. Installs Levish to ~/.local/share/levish (preserving existing config/*.json)
 #      or keeps it in place with --in-place
 #   3. Creates CLI commands in ~/.local/bin (levish, levish-stop, levish-reload, levish-ipc)
@@ -18,12 +19,14 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 REPO_URL="${LEVISH_REPO_URL:-https://github.com/AchinthyaJ/Levish.git}"
+NOCTALIA_QS_REPO="${LEVISH_QS_REPO_URL:-https://github.com/noctalia-dev/noctalia-qs.git}"
 DEFAULT_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/levish"
 BIN_DIR="${HOME}/.local/bin"
 
 IN_PLACE=0
 NO_HYPR=0
 NO_START=0
+SKIP_QS=0
 INSTALL_DIR="$DEFAULT_INSTALL_DIR"
 
 for arg in "$@"; do
@@ -31,12 +34,14 @@ for arg in "$@"; do
         --in-place) IN_PLACE=1 ;;
         --no-hypr)  NO_HYPR=1 ;;
         --no-start) NO_START=1 ;;
+        --skip-qs)  SKIP_QS=1 ;;
         -h|--help)
             cat <<EOF
 Usage: install.sh [OPTIONS]
   --in-place   Configure from the current checkout without copying to ~/.local/share/levish
   --no-hypr    Do not modify ~/.config/hypr
   --no-start   Do not start/restart Levish after installation
+  --skip-qs    Skip automatic Quickshell (qs) installation/build on Ubuntu/Debian
 EOF
             exit 0
             ;;
@@ -55,12 +60,6 @@ fi
 
 echo -e "${BLUE}━━━ Levish installer ━━━${NC}"
 
-if ! command -v pacman &>/dev/null; then
-    echo -e "${RED}This installer needs pacman (Arch Linux and derivatives).${NC}"
-    echo "On other distributions, install the packages listed in README.md → Requirements by hand."
-    exit 1
-fi
-
 run_tty() {
     if [ -r /dev/tty ]; then
         "$@" < /dev/tty
@@ -69,68 +68,288 @@ run_tty() {
     fi
 }
 
-# Official repositories. Names are the Arch packages Levish was built and tested against.
-OFFICIAL_PACKAGES=(
-    git               # fetching updates when run via curl | bash
-    hyprland          # compositor, hyprctl
-    hyprpaper         # wallpaper
-    hyprlock          # lock screen
-    hypridle          # idle locking (optional, used only when auto-lock is on)
-    hyprsunset        # night light
-    python            # backend
-    python-psutil     # CPU, memory and temperature metrics
-    python-dbus       # Bluetooth (BlueZ over D-Bus)
-    python-gobject    # Bluetooth event loop
-    networkmanager    # nmcli: Wi-Fi
-    bluez             # Bluetooth stack
-    bluez-utils       # bluetoothctl
-    pipewire          # audio + pw-play reminder sounds
-    libpulse          # pactl (volume and mute)
-    brightnessctl     # display brightness
-    playerctl         # media controls (MPRIS)
-    wl-clipboard      # wl-copy / wl-paste for clipboard history
-)
-
-# AUR. noctalia-qs provides the `qs` command that runs the Quickshell UI.
-AUR_PACKAGES=(
-    noctalia-qs
-)
-
-AUR_HELPER=""
-if command -v yay &>/dev/null; then
-    AUR_HELPER="yay"
-elif command -v paru &>/dev/null; then
-    AUR_HELPER="paru"
+DISTRO_ID=""
+DISTRO_LIKE=""
+if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    DISTRO_ID="${ID:-}"
+    DISTRO_LIKE="${ID_LIKE:-}"
 fi
 
-# ── 1. Official packages ────────────────────────────────────────
-echo -e "\n${YELLOW}[1/6] Official packages${NC}"
-MISSING=()
-for pkg in "${OFFICIAL_PACKAGES[@]}"; do
-    pacman -Qi "$pkg" &>/dev/null || MISSING+=("$pkg")
-done
-if [ ${#MISSING[@]} -gt 0 ]; then
-    echo "Installing: ${MISSING[*]}"
-    run_tty sudo pacman -S --needed "${MISSING[@]}"
+PKG_FAMILY=""
+if command -v pacman &>/dev/null; then
+    PKG_FAMILY="arch"
+elif command -v apt-get &>/dev/null && [[ " ${DISTRO_ID} ${DISTRO_LIKE} " =~ [[:space:]](ubuntu|debian)[[:space:]] ]]; then
+    PKG_FAMILY="apt"
 else
-    echo -e "${GREEN}✓ All official packages are installed.${NC}"
-fi
-
-# ── 2. AUR packages ─────────────────────────────────────────────
-echo -e "\n${YELLOW}[2/6] AUR packages${NC}"
-MISSING_AUR=()
-for pkg in "${AUR_PACKAGES[@]}"; do
-    pacman -Qi "$pkg" &>/dev/null || MISSING_AUR+=("$pkg")
-done
-if [ ${#MISSING_AUR[@]} -eq 0 ]; then
-    echo -e "${GREEN}✓ All AUR packages are installed.${NC}"
-elif [ -n "$AUR_HELPER" ]; then
-    echo "Installing with $AUR_HELPER: ${MISSING_AUR[*]}"
-    run_tty "$AUR_HELPER" -S --needed "${MISSING_AUR[@]}"
-else
-    echo -e "${RED}Missing AUR package(s): ${MISSING_AUR[*]}${NC}"
-    echo "Install an AUR helper (yay or paru), or build the package(s) by hand, then run this installer again."
+    echo -e "${RED}Unsupported distribution (${DISTRO_ID:-unknown}).${NC}"
+    echo "This installer supports Arch-based distributions (pacman) and Ubuntu/Debian (apt-get)."
+    echo "On other distributions, install the packages listed in README.md → Requirements by hand."
     exit 1
+fi
+
+install_arch() {
+    # Official repositories. Names are the Arch packages Levish was built and tested against.
+    local official_packages=(
+        git               # fetching updates when run via curl | bash
+        hyprland          # compositor, hyprctl
+        hyprpaper         # wallpaper
+        hyprlock          # lock screen
+        hypridle          # idle locking (optional, used only when auto-lock is on)
+        hyprsunset        # night light
+        python            # backend
+        python-psutil     # CPU, memory and temperature metrics
+        python-dbus       # Bluetooth (BlueZ over D-Bus)
+        python-gobject    # Bluetooth event loop
+        networkmanager    # nmcli: Wi-Fi
+        bluez             # Bluetooth stack
+        bluez-utils       # bluetoothctl
+        pipewire          # audio + pw-play reminder sounds
+        libpulse          # pactl (volume and mute)
+        brightnessctl     # display brightness
+        playerctl         # media controls (MPRIS)
+        wl-clipboard      # wl-copy / wl-paste for clipboard history
+    )
+
+    # AUR. noctalia-qs provides the `qs` command that runs the Quickshell UI.
+    local aur_packages=(noctalia-qs)
+
+    local aur_helper=""
+    if command -v yay &>/dev/null; then
+        aur_helper="yay"
+    elif command -v paru &>/dev/null; then
+        aur_helper="paru"
+    fi
+
+    # ── 1. Official packages ────────────────────────────────────────
+    echo -e "\n${YELLOW}[1/6] Official packages${NC}"
+    local missing=()
+    for pkg in "${official_packages[@]}"; do
+        pacman -Qi "$pkg" &>/dev/null || missing+=("$pkg")
+    done
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo "Installing: ${missing[*]}"
+        run_tty sudo pacman -S --needed "${missing[@]}"
+    else
+        echo -e "${GREEN}✓ All official packages are installed.${NC}"
+    fi
+
+    # ── 2. AUR packages ─────────────────────────────────────────────
+    echo -e "\n${YELLOW}[2/6] AUR packages${NC}"
+    local missing_aur=()
+    for pkg in "${aur_packages[@]}"; do
+        pacman -Qi "$pkg" &>/dev/null || missing_aur+=("$pkg")
+    done
+    if [ ${#missing_aur[@]} -eq 0 ]; then
+        echo -e "${GREEN}✓ All AUR packages are installed.${NC}"
+    elif [ -n "$aur_helper" ]; then
+        echo "Installing with $aur_helper: ${missing_aur[*]}"
+        run_tty "$aur_helper" -S --needed "${missing_aur[@]}"
+    else
+        echo -e "${RED}Missing AUR package(s): ${missing_aur[*]}${NC}"
+        echo "Install an AUR helper (yay or paru), or build the package(s) by hand, then run this installer again."
+        exit 1
+    fi
+}
+
+apt_pkg_installed() {
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"
+}
+
+apt_pkg_available() {
+    apt-cache show "$1" &>/dev/null
+}
+
+build_noctalia_qs_ubuntu() {
+    echo "Building noctalia-qs from source ($NOCTALIA_QS_REPO)..."
+    local build_candidates=(
+        g++
+        cmake
+        ninja-build
+        pkg-config
+        pkgconf
+        qt6-base-dev
+        qt6-base-private-dev
+        qt6-declarative-dev
+        qt6-declarative-private-dev
+        qt6-wayland
+        qt6-wayland-dev
+        qt6-wayland-private-dev
+        qt6-shadertools-dev
+        qt6-shadertools
+        qt6-svg-dev
+        libqt6waylandclient6
+        wayland-protocols
+        libwayland-dev
+        libpipewire-0.3-dev
+        libdbus-1-dev
+        libxkbcommon-dev
+        libdrm-dev
+        libgbm-dev
+        libpam0g-dev
+        libglib2.0-dev
+        libpolkit-agent-1-dev
+        libpolkit-gobject-1-dev
+        libjemalloc-dev
+        libcli11-dev
+        libcpptrace-dev
+        spirv-tools
+    )
+    local to_install=()
+    for pkg in "${build_candidates[@]}"; do
+        if ! apt_pkg_installed "$pkg" && apt_pkg_available "$pkg"; then
+            to_install+=("$pkg")
+        fi
+    done
+    if [ ${#to_install[@]} -gt 0 ]; then
+        echo "Installing build dependencies: ${to_install[*]}"
+        run_tty sudo apt-get install -y "${to_install[@]}"
+    fi
+
+    _LEVISH_BUILD_TMP="$(mktemp -d)"
+    trap 'rm -rf "${_LEVISH_BUILD_TMP:-}"' RETURN
+    git clone --depth 1 "$NOCTALIA_QS_REPO" "$_LEVISH_BUILD_TMP/noctalia-qs"
+    cmake -B "$_LEVISH_BUILD_TMP/build" -S "$_LEVISH_BUILD_TMP/noctalia-qs" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DDISTRIBUTOR="Ubuntu"
+    cmake --build "$_LEVISH_BUILD_TMP/build"
+    run_tty sudo cmake --install "$_LEVISH_BUILD_TMP/build"
+}
+
+install_ubuntu() {
+    # ── 1. Ubuntu / Debian APT packages ─────────────────────────────
+    echo -e "\n${YELLOW}[1/6] Ubuntu / Debian packages${NC}"
+    local core_packages=(
+        git
+        python3
+        python3-psutil
+        python3-dbus
+        python3-gi
+        network-manager
+        bluez
+        pipewire
+        pipewire-pulse
+        pipewire-bin
+        pulseaudio-utils
+        wireplumber
+        brightnessctl
+        playerctl
+        wl-clipboard
+        power-profiles-daemon
+    )
+    local recommended_packages=(
+        fonts-jetbrains-mono
+        sound-theme-freedesktop
+        imagemagick
+    )
+    local hypr_packages=(
+        hyprland
+        hyprpaper
+        hyprlock
+        hypridle
+        hyprsunset
+    )
+
+    local apt_updated=0
+    ensure_apt_updated() {
+        if [ "$apt_updated" -eq 0 ]; then
+            run_tty sudo apt-get update
+            apt_updated=1
+        fi
+    }
+
+    local missing_core=()
+    for pkg in "${core_packages[@]}"; do
+        apt_pkg_installed "$pkg" || missing_core+=("$pkg")
+    done
+
+    # Check if we need apt-cache metadata for optional/hypr packages
+    if [ ${#missing_core[@]} -gt 0 ] || ! command -v Hyprland &>/dev/null; then
+        ensure_apt_updated
+    fi
+
+    local missing_apt=("${missing_core[@]}")
+    for pkg in "${recommended_packages[@]}"; do
+        if ! apt_pkg_installed "$pkg" && apt_pkg_available "$pkg"; then
+            missing_apt+=("$pkg")
+        fi
+    done
+
+    local missing_hypr_apt=()
+    for pkg in "${hypr_packages[@]}"; do
+        if ! command -v "$pkg" &>/dev/null && ! ([ "$pkg" = "hyprland" ] && command -v Hyprland &>/dev/null); then
+            if apt_pkg_available "$pkg"; then
+                missing_apt+=("$pkg")
+            else
+                missing_hypr_apt+=("$pkg")
+            fi
+        fi
+    done
+
+    if [ ${#missing_apt[@]} -gt 0 ]; then
+        echo "Installing via apt: ${missing_apt[*]}"
+        ensure_apt_updated
+        run_tty sudo apt-get install -y "${missing_apt[@]}"
+    else
+        echo -e "${GREEN}✓ All available apt packages are installed.${NC}"
+    fi
+
+    if ! command -v Hyprland &>/dev/null && ! command -v hyprland &>/dev/null; then
+        echo -e "${RED}Hyprland is not installed and was not found in your configured apt repositories.${NC}"
+        echo "  • On Ubuntu 25.10 / 26.04+: enable the 'universe' repository and run: sudo apt install hyprland"
+        echo "  • On Ubuntu 24.04 LTS: install Hyprland via a Hyprland PPA, Nix, or build from source, then re-run ./install.sh"
+        echo "  • To install Levish files without Hyprland checks, pass --no-hypr (not recommended for runtime)."
+        exit 1
+    fi
+
+    if [ ${#missing_hypr_apt[@]} -gt 0 ]; then
+        echo -e "${YELLOW}Note: Optional Hyprland tools not found in apt: ${missing_hypr_apt[*]}${NC}"
+        echo "  Levish will still run; install them from a PPA/source if you need hyprlock/hypridle/hyprsunset."
+    fi
+
+    # ── 2. Quickshell (`qs`) ────────────────────────────────────────
+    echo -e "\n${YELLOW}[2/6] Quickshell (qs)${NC}"
+    if command -v qs &>/dev/null; then
+        echo -e "${GREEN}✓ Quickshell is installed: $(command -v qs)${NC}"
+    elif [ "$SKIP_QS" -eq 1 ]; then
+        echo -e "${YELLOW}Skipped Quickshell installation (--skip-qs). Make sure 'qs' is on PATH before launching Levish.${NC}"
+    elif apt_pkg_available quickshell; then
+        echo "Installing quickshell via apt..."
+        ensure_apt_updated
+        run_tty sudo apt-get install -y quickshell
+        echo -e "${GREEN}✓ Installed quickshell.${NC}"
+    else
+        local do_build="y"
+        if [ -r /dev/tty ]; then
+            echo "Quickshell ('qs') is not packaged in your configured apt repositories."
+            echo "Options: build noctalia-qs from source now, or install via ppa:avengemedia/danklinux / Nix."
+            read -r -p "Build and install noctalia-qs from source now? [Y/n] " do_build < /dev/tty || do_build="y"
+        fi
+        case "${do_build:-y}" in
+            [nN]|[nN][oO])
+                echo -e "${RED}Quickshell ('qs') is required to run Levish.${NC}"
+                echo "Install it via ppa:avengemedia/danklinux, Nix (nixpkgs.quickshell), or build noctalia-qs from source, then re-run install.sh."
+                exit 1
+                ;;
+            *)
+                ensure_apt_updated
+                if ! build_noctalia_qs_ubuntu; then
+                    echo -e "${RED}Failed to build noctalia-qs from source.${NC}"
+                    echo "You can also install Quickshell via ppa:avengemedia/danklinux or Nix (nixpkgs.quickshell), then re-run install.sh."
+                    exit 1
+                fi
+                echo -e "${GREEN}✓ Built and installed noctalia-qs to /usr/local/bin/qs.${NC}"
+                ;;
+        esac
+    fi
+}
+
+if [ "$PKG_FAMILY" = "arch" ]; then
+    install_arch
+else
+    install_ubuntu
 fi
 
 # ── 3. Install / sync Levish files ──────────────────────────────
@@ -282,7 +501,7 @@ if command -v node &>/dev/null; then
     node --test "$INSTALL_DIR"/tests/*.test.js
 fi
 
-if [ "$NO_START" -eq 0 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+if [ "$NO_START" -eq 0 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v qs &>/dev/null; then
     echo -e "\n${YELLOW}Starting Levish…${NC}"
     "$INSTALL_DIR/scripts/launch.sh"
 fi
@@ -292,3 +511,6 @@ echo -e "Install directory : ${BLUE}$INSTALL_DIR${NC}"
 echo -e "Run / restart     : ${BLUE}levish${NC} (or $INSTALL_DIR/scripts/launch.sh)"
 echo -e "Reload UI         : ${BLUE}levish-reload${NC}"
 echo -e "Stop              : ${BLUE}levish-stop${NC}"
+if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
+    echo -e "${YELLOW}Tip: add $BIN_DIR to your PATH (e.g. export PATH=\"\$HOME/.local/bin:\$PATH\") or start a new login session.${NC}"
+fi

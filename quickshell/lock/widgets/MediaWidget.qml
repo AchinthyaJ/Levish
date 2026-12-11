@@ -77,7 +77,7 @@ Ctrl.GlassCard {
             Text {
                 text: root.hideSensitive ? "Audio Playback" : ((root.media && root.media.title) ? root.media.title : "No title")
                 color: "#f5f9fd"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(12 * root.screenScale)
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -87,7 +87,7 @@ Ctrl.GlassCard {
             Text {
                 text: root.hideSensitive ? "Now Playing" : ((root.media && root.media.artist) ? root.media.artist : "Unknown artist")
                 color: "#9fb0c6"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(10 * root.screenScale)
                 elide: Text.ElideRight
                 Layout.fillWidth: true

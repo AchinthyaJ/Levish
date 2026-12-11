@@ -71,7 +71,7 @@ Item {
                     anchors.centerIn: parent
                     text: root.username !== "" ? root.username.charAt(0).toUpperCase() : "U"
                     color: root.themeStore ? root.themeStore.accentColor : Pal.Palette.accent
-                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                     font.pixelSize: Math.round(root.size * 0.42)
                     font.weight: Font.Bold
                 }

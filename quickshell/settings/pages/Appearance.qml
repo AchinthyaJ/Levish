@@ -192,7 +192,12 @@ Flickable {
                     text: wallColor.running ? "Reading…" : "Use wallpaper colour"
                     onClicked: {
                         page.wallMsg = ""
-                        wallColor.command = ["magick", page.themeStore.wallpaperPath, "-modulate", "100,150", "-resize", "1x1!", "txt:-"]
+                        wallColor.command = [
+                            "sh", "-c",
+                            'if command -v magick >/dev/null 2>&1; then exec magick "$1" -modulate 100,150 -resize 1x1! txt:-; else exec convert "$1" -modulate 100,150 -resize 1x1! txt:-; fi',
+                            "sh",
+                            page.themeStore.wallpaperPath
+                        ]
                         wallColor.running = true
                     }
                 }
@@ -266,7 +271,7 @@ Flickable {
             }
             SettingsRow {
                 label: "Font family"
-                hint: "Used on the lock screen. Other text uses the system default for now."
+                hint: "One clean sans family applied across the shell."
             }
             Rectangle {
                 Layout.fillWidth: true
@@ -278,7 +283,7 @@ Flickable {
                     id: fontField
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     text: page.themeStore.fontFamily
-                    placeholderText: "JetBrains Mono"
+                    placeholderText: "SF Pro"
                     placeholderTextColor: Pal.Palette.muted
                     color: Pal.Palette.text
                     font.pixelSize: Theme.fs(12)

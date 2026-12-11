@@ -39,7 +39,7 @@ Ctrl.GlassCard {
             Text {
                 text: root.audioData.muted ? "Muted" : Math.round(root.audioData.volume) + "%"
                 color: "#f5f9fd"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(11 * root.screenScale)
                 font.weight: Font.Medium
             }
@@ -60,7 +60,7 @@ Ctrl.GlassCard {
             Text {
                 text: "Up " + root.uptimeStr
                 color: "#8ca2b8"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(11 * root.screenScale)
             }
         }

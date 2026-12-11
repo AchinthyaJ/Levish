@@ -22,7 +22,7 @@ Scope {
     readonly property real flt: floating ? 0 : Theme.fillet
     readonly property real bodyW: 400
     readonly property bool show: root.active && !!root.islandState && root.islandState.mode === "notification"
-    readonly property string fontFamily: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+    readonly property string fontFamily: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
 
     PanelWindow {
         id: win

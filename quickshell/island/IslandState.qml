@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import "AppMatcher.js" as Matcher
+import "../hypr/HyprCompat.js" as HyprCompat
 
 Item {
     id: svc
@@ -314,7 +315,12 @@ Item {
     function playReminderSound(soundPath) {
         const path = soundPath || "/usr/share/sounds/freedesktop/stereo/bell.oga"
         chimeProc.running = false
-        chimeProc.command = ["pw-play", path]
+        chimeProc.command = [
+            "sh", "-c",
+            'if command -v pw-play >/dev/null 2>&1; then exec pw-play "$1"; elif command -v paplay >/dev/null 2>&1; then exec paplay "$1"; fi',
+            "sh",
+            path
+        ]
         chimeProc.running = true
     }
 
@@ -354,7 +360,7 @@ Item {
                 const addr = String(t.address || "")
                 if (addr) {
                     const norm = addr.indexOf("0x") === 0 ? addr : ("0x" + addr)
-                    Hyprland.dispatch('hl.dsp.focus({ window = "address:' + norm + '" })')
+                    Hyprland.dispatch(HyprCompat.dispatchFocusWindow(norm))
                     return true
                 }
             }

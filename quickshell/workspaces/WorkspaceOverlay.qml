@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import "../common" as C
 import "../common/Theme.js" as Theme
 import "../common" as Pal
+import "../hypr/HyprCompat.js" as HyprCompat
 
 PanelWindow {
     id: win
@@ -143,7 +144,7 @@ PanelWindow {
     }
 
     function switchWorkspace(wsId) {
-        Hyprland.dispatch("hl.dsp.focus({ workspace = " + Number(wsId) + " })")
+        Hyprland.dispatch(HyprCompat.dispatchFocusWorkspace(wsId))
     }
 
     function addWorkspace() {
@@ -158,7 +159,7 @@ PanelWindow {
     function focusWindow(addr) {
         if (!addr) return
         const normalized = addr.indexOf("0x") === 0 ? addr : ("0x" + addr)
-        Hyprland.dispatch('hl.dsp.focus({ window = "address:' + normalized + '" })')
+        Hyprland.dispatch(HyprCompat.dispatchFocusWindow(normalized))
         win.workspacePicked()
         win.closeRequested()
     }
@@ -166,7 +167,7 @@ PanelWindow {
     function closeWindow(addr) {
         if (!addr) return
         const normalized = addr.indexOf("0x") === 0 ? addr : ("0x" + addr)
-        Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + normalized + '" })')
+        Hyprland.dispatch(HyprCompat.dispatchCloseWindow(normalized))
         Hyprland.refreshToplevels()
     }
 
@@ -308,7 +309,7 @@ PanelWindow {
                 transform: [wsBounce.scaleTransform, wsBounce.translateTransform]
 
                 Behavior on x { enabled: stage.stageOpacity > 0.01; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
-                Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.36 } }
+                Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
                 Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
                 Behavior on border.color { ColorAnimation { duration: Theme.dur(110) } }
 
@@ -472,7 +473,7 @@ PanelWindow {
                                 color: wsCard.isFocused ? "#111827" : Pal.Palette.text
                                 font.pixelSize: Theme.fs(9.5)
                                 font.weight: Font.Bold
-                                font.family: "JetBrains Mono"
+                                font.family: Pal.Palette.fontFamily
                             }
                         }
 
@@ -493,7 +494,7 @@ PanelWindow {
                             text: String(wsCard.wins.length)
                             color: Pal.Palette.muted
                             font.pixelSize: Theme.fs(9.5)
-                            font.family: "JetBrains Mono"
+                            font.family: Pal.Palette.fontFamily
                         }
                     }
                 }
@@ -534,7 +535,7 @@ PanelWindow {
             transform: [addWsBounce.scaleTransform, addWsBounce.translateTransform]
 
             Behavior on x { enabled: stage.stageOpacity > 0.01; NumberAnimation { duration: Theme.dur(160); easing.type: Easing.OutCubic } }
-            Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.36 } }
+            Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
             Behavior on opacity { NumberAnimation { duration: Theme.dur(130); easing.type: Easing.OutCubic } }
             Behavior on border.color { ColorAnimation { duration: Theme.dur(110) } }
 

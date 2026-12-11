@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import "../hypr/HyprCompat.js" as HyprCompat
 
 Scope {
     id: root
@@ -96,14 +97,14 @@ Scope {
 
     function focusWindow(t) {
         const addr = addressOf(t)
-        if (addr) Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })')
+        if (addr) Hyprland.dispatch(HyprCompat.dispatchFocusWindow(addr))
     }
 
     // Asks each window to close. Apps may still ask to save first, as they would from their own close button.
     function closeWindows(list) {
         for (const t of list) {
             const addr = addressOf(t)
-            if (addr) Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + addr + '" })')
+            if (addr) Hyprland.dispatch(HyprCompat.dispatchCloseWindow(addr))
         }
     }
 

@@ -52,7 +52,7 @@ PanelWindow {
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.namespace: "levish-cc"
-    WlrLayershell.layer:     WlrLayer.Top
+    WlrLayershell.layer:     WlrLayer.Overlay
     // On demand, so the password field can take typing without holding focus permanently.
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     visible: open || motion.bodyOpacity > 0.01
@@ -176,6 +176,15 @@ PanelWindow {
     Item {
         id: warpHost
         anchors.fill: parent
+        Keys.onEscapePressed: ccPanel.closeRequested()
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            enabled: ccPanel.open
+            acceptedButtons: Qt.AllButtons
+            onPressed: ccPanel.closeRequested()
+        }
 
         Item {
             id: body
@@ -183,6 +192,15 @@ PanelWindow {
         width: ccPanel.bodyW + 2 * ccPanel.flt
         height: col.implicitHeight + 32 + ccPanel.flt
         opacity: motion.bodyOpacity
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.leftMargin: ccPanel.flt
+            anchors.rightMargin: ccPanel.flt
+            z: -1
+            acceptedButtons: Qt.AllButtons
+            onPressed: {}
+        }
 
         transform: [
             Scale {
@@ -265,10 +283,10 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
                 RowLayout {
-                    spacing: 5
+                    spacing: 4
                     Text {
                         text: ccPanel.store.battery.percent + "%"
-                        color: Pal.Palette.muted; font.pixelSize: Theme.fs(11); font.family: "JetBrains Mono"
+                        color: Pal.Palette.muted; font.pixelSize: Theme.fs(11); font.family: Pal.Palette.fontFamily
                     }
                     B.BatteryIcon {
                         Layout.preferredWidth: 30; Layout.preferredHeight: 18
@@ -776,8 +794,8 @@ PanelWindow {
                         maxPull: 0
                     }
                     transform: [lensBounce.scaleTransform, lensBounce.translateTransform]
-                    Behavior on x { SpringAnimation { spring: 4.2; damping: 0.34 } }
-                    Behavior on width { SpringAnimation { spring: 4.6; damping: 0.42 } }
+                    Behavior on x { SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping } }
+                    Behavior on width { SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping } }
                     Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
                     Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
                     C.GlassHighlight {
@@ -882,7 +900,7 @@ PanelWindow {
                 ColumnLayout {
                     id: sliders
                     anchors { fill: parent; margins: 16 }
-                    spacing: 18
+                    spacing: 16
 
                     SleekSlider {
                         id: ccVolSlider
@@ -921,7 +939,7 @@ PanelWindow {
                     delegate: ColumnLayout {
                         required property var modelData
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 8
 
                         Rectangle {
                             Layout.fillWidth: true
@@ -946,13 +964,13 @@ PanelWindow {
                             C.Icon {
                                 anchors.centerIn: parent
                                 width: 26; height: 26
-                                stroke: 2.1
+                                stroke: 1.85
                                 kind: modelData.kind
                                 hierarchical: true
                                 secondaryOpacity: 0.68
                                 tint: String(modelData.hot ? "#f0708a" : Pal.Palette.text)
                                 scale: actMA.containsMouse ? 1.08 : 1.0
-                                Behavior on scale { SpringAnimation { spring: 3.8; damping: 0.24 } }
+                                Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
                             }
                             MouseArea {
                                 id: actMA; anchors.fill: parent; hoverEnabled: true

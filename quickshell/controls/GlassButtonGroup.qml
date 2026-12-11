@@ -159,7 +159,7 @@ Rectangle {
                     tint: String(slot.itemDisabled ? Pal.Palette.muted : Pal.Palette.text)
                     opacity: slot.itemDisabled ? 0.42 : (itemMA.pressed ? 0.78 : 1.0)
                     scale: itemMA.pressed && !slot.itemDisabled ? 0.86 : 1.0
-                    Behavior on scale { SpringAnimation { spring: 5.2; damping: 0.45 } }
+                    Behavior on scale { SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping } }
                     Behavior on opacity { NumberAnimation { duration: Theme.dur(100) } }
                 }
 

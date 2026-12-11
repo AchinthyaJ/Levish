@@ -77,7 +77,7 @@ Item {
                     if (root.status === "success") return "#6ee7b7"
                     return "#e0f2fe"
                 }
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(11 * root.screenScale)
                 font.weight: Font.Medium
             }

@@ -34,7 +34,7 @@ Rectangle {
         y: 3
         x: sw.checked ? sw.width - width - 3 : 3
         color: Pal.Palette.textPrimary
-        Behavior on x { SpringAnimation { spring: 4.8; damping: 0.36 } }
+        Behavior on x { SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping } }
     }
 
     MouseArea {

@@ -76,7 +76,7 @@ Item {
                      ? svc.themeStore.lockCustomWallpaperPath
                      : (svc.themeStore ? svc.themeStore.wallpaperPath : "/usr/share/hypr/wall0.png")
         const accent = svc.themeStore ? svc.themeStore.accentColor : Pal.Palette.accent
-        const font = svc.themeStore ? svc.themeStore.fontFamily : "JetBrains Mono"
+        const font = svc.themeStore ? svc.themeStore.fontFamily : Pal.Palette.fontFamily
         const blurPasses = svc.themeStore ? Math.max(1, Math.min(4, Math.round(svc.themeStore.lockBlur / 16))) : 3
         const blurSize = svc.themeStore ? Math.max(2, Math.min(10, Math.round(svc.themeStore.lockBlur / 5))) : 7
         const brightness = svc.themeStore ? Math.max(0.2, (1.0 - svc.themeStore.lockDimming * 0.7)).toFixed(2) : "0.72"

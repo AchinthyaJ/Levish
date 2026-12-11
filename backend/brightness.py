@@ -9,7 +9,20 @@ logger = logging.getLogger(__name__)
 
 STATE_DIR = Path("/tmp/levish")
 BRIGHTNESS_FILE = STATE_DIR / "brightness.json"
-BACKLIGHT_PATH = Path("/sys/class/backlight/intel_backlight")
+BACKLIGHT_ROOT = Path("/sys/class/backlight")
+
+
+def _find_backlight_path(root: Path = BACKLIGHT_ROOT) -> Optional[Path]:
+    """Return the first usable sysfs backlight directory, preferring intel_backlight."""
+    preferred = root / "intel_backlight"
+    if (preferred / "brightness").exists() and (preferred / "max_brightness").exists():
+        return preferred
+    if not root.is_dir():
+        return None
+    for entry in sorted(root.iterdir()):
+        if (entry / "brightness").exists() and (entry / "max_brightness").exists():
+            return entry
+    return None
 
 
 async def _run(cmd, timeout: float = 4.0) -> str:
@@ -67,9 +80,10 @@ class BrightnessManager:
 
         # Fallback: sysfs
         try:
-            curr_path = BACKLIGHT_PATH / "brightness"
-            max_path = BACKLIGHT_PATH / "max_brightness"
-            if curr_path.exists() and max_path.exists():
+            backlight_path = _find_backlight_path()
+            if backlight_path is not None:
+                curr_path = backlight_path / "brightness"
+                max_path = backlight_path / "max_brightness"
                 current = int(curr_path.read_text().strip())
                 maximum = int(max_path.read_text().strip())
                 if maximum > 0:

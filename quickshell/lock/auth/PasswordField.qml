@@ -98,7 +98,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Enter password…"
                 color: "#62788e"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(13 * root.screenScale)
                 font.italic: true
                 visible: !(root.pam && root.pam.buffer.length > 0)
@@ -115,7 +115,7 @@ Rectangle {
                     return "●".repeat(root.pam.buffer.length)
                 }
                 color: "#f5f9fd"
-                font.family: root.showPassword ? (root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono") : "sans-serif"
+                font.family: root.showPassword ? (root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily) : "sans-serif"
                 font.pixelSize: root.showPassword ? Math.round(14 * root.screenScale) : Math.round(16 * root.screenScale)
                 font.letterSpacing: root.showPassword ? 1.0 : 3.0
                 font.weight: Font.Medium

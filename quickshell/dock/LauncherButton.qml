@@ -31,10 +31,11 @@ Item {
         height: btn.iconSize * 0.9
         x: btn.vertical ? 4 + (btn.iconSize - width) / 2 : (btn.width - width) / 2
         y: btn.vertical ? (btn.height - height) / 2 : 4 + (btn.iconSize - height) / 2
-        radius: width * 0.3
+        radius: width * 0.28
         color: hover.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.149) : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.086)
         border.color: Pal.Palette.dockEdge
-        border.width: 1
+        border.width: Pal.Palette.liquidGlass ? 0 : 1
+        C.GlassHighlight { radius: tile.radius; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.75; sheenStrength: 0.85 }
         transformOrigin: Item.Center
         C.LiquidBounce {
             id: tileBounce

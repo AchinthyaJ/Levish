@@ -315,7 +315,7 @@ PanelWindow {
                             verticalAlignment: Text.AlignVCenter
                             visible: search.text.length === 0
                             text: "Type to search applications…"
-                            color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.333)
+                            color: Pal.Palette.muted
                             font.pixelSize: Theme.fs(15)
                         }
 
@@ -494,7 +494,7 @@ PanelWindow {
                                 smooth: true
                                 mipmap: true
                                 scale: selected ? 1.10 : 1
-                                Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.24 } }
+                                Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
                             }
 
                             Text {
@@ -550,9 +550,20 @@ PanelWindow {
                         radius: 10
 
                         readonly property bool selected: index === list.currentIndex || listMA.containsMouse
-                        color: selected ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.122) : "transparent"
+                        color: selected ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, listMA.pressed ? 0.16 : 0.122) : "transparent"
                         border.color: selected ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.2) : "transparent"
                         border.width: 1
+                        C.LiquidBounce {
+                            id: listBounce
+                            hovered: listMA.containsMouse
+                            pressed: listMA.pressed
+                            hoverScale: 1.015
+                            pressScaleX: 0.985
+                            pressScaleY: 0.96
+                            impulse: 0.014
+                            maxPull: 1.0
+                        }
+                        transform: [listBounce.scaleTransform, listBounce.translateTransform]
                         Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
 
                         RowLayout {
@@ -569,7 +580,7 @@ PanelWindow {
                                 asynchronous: true
                                 smooth: true
                                 scale: selected ? 1.10 : 1.0
-                                Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.24 } }
+                                Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
                             }
 
                             Text {
@@ -632,7 +643,7 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 Text {
                     text: "Enter: Launch  ·  Right-Click: Pin/Unpin  ·  Esc: Close"
-                    color: Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.333)
+                    color: Pal.Palette.muted
                     font.pixelSize: Theme.fs(10)
                 }
             }

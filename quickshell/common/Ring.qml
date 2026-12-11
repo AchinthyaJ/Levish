@@ -1,5 +1,6 @@
 import QtQuick
 import "Theme.js" as Theme
+import "." as Pal
 
 // Circular gauge: a full neutral track with only the usage arc colored.
 // The arc eases to its new value, so changes sweep instead of jumping.
@@ -42,12 +43,12 @@ Item {
         spacing: 0
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: ring.label; color: "#f5f9fd"
-            font.family: "JetBrains Mono"; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
+            text: ring.label; color: Pal.Palette.text
+            font.family: Pal.Palette.fontFamily; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: ring.caption; color: "#9fb0c6"; font.pixelSize: Theme.fs(9)
+            text: ring.caption; color: Pal.Palette.muted; font.family: Pal.Palette.fontFamily; font.pixelSize: Theme.fs(9)
             visible: ring.caption !== ""
         }
     }

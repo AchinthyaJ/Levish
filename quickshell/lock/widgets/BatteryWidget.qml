@@ -42,7 +42,7 @@ Ctrl.GlassCard {
         Text {
             text: root.pct + "%"
             color: "#f5f9fd"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(12 * root.screenScale)
             font.weight: Font.DemiBold
         }
@@ -51,7 +51,7 @@ Ctrl.GlassCard {
             visible: root.charging
             text: "Charging"
             color: "#6ee7b7"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(10 * root.screenScale)
         }
     }

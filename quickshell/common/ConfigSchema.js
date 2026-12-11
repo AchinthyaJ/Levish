@@ -11,7 +11,7 @@ var schema = {
     "theme.surface_style":  { prop: "surfaceStyle",         kind: "enum",  def: "classic", choices: ["classic", "liquid"] },
     "theme.opacity":        { prop: "glassOpacity",         kind: "real",  def: 0.85, min: 0.15, max: 1.0 },
     "theme.radius":         { prop: "cornerRadius",         kind: "int",   def: 22, min: 4, max: 28 },
-    "theme.font_family":    { prop: "fontFamily",           kind: "string",def: "JetBrains Mono", max: 64 },
+    "theme.font_family":    { prop: "fontFamily",           kind: "string",def: "SF Pro", max: 64 },
     "dock.opacity":         { prop: "dockOpacity",          kind: "real",  def: 0.76, min: 0.15, max: 1.0 },
 
     "bar.height":           { prop: "barHeight",            kind: "int",   def: 34, min: 28, max: 60 },

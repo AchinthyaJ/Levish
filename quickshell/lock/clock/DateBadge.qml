@@ -35,7 +35,7 @@ Rectangle {
             id: dayText
             text: Qt.formatDate(root.currentTime, "dddd").toUpperCase()
             color: root.themeStore ? root.themeStore.accentColor : Pal.Palette.accent
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(12 * root.scaleFactor)
             font.weight: Font.DemiBold
             font.letterSpacing: 1.2
@@ -51,7 +51,7 @@ Rectangle {
             id: dateText
             text: Qt.formatDate(root.currentTime, "d MMMM yyyy").toUpperCase()
             color: "#e2ecf7"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(12 * root.scaleFactor)
             font.weight: Font.Medium
             font.letterSpacing: 1.0

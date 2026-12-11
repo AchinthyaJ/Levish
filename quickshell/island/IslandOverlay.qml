@@ -228,6 +228,14 @@ Scope {
                 id: warpHost
                 anchors.fill: parent
 
+                MouseArea {
+                    anchors.fill: parent
+                    z: -1
+                    enabled: root.open
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: root.closeRequested()
+                }
+
                 Item {
                     id: body
                     x: 16
@@ -235,6 +243,15 @@ Scope {
                 width: root.bodyW + 2 * overlay.curFlt
                 height: Math.min(630, cardCol.implicitHeight + 28 + overlay.curFlt)
                 opacity: motion.bodyOpacity
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.leftMargin: overlay.curFlt
+                    anchors.rightMargin: overlay.curFlt
+                    z: -1
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: {}
+                }
 
                 transform: [
                     Scale {
@@ -312,7 +329,7 @@ Scope {
                         text: overlay.headerTipText
                         color: Pal.Palette.text
                         font.pixelSize: Theme.fs(10)
-                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                     }
                 }
 
@@ -366,7 +383,7 @@ Scope {
                                         text: overlay.activeAppName
                                         color: Pal.Palette.text
                                         font.pixelSize: Theme.fs(13)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.Bold
                                         elide: Text.ElideRight
                                     }
@@ -417,7 +434,7 @@ Scope {
                                     text: "Today " + Matcher.formatDuration(root.islandState ? root.islandState.currentAppUsageSec : 0)
                                     color: Pal.Palette.textSecondary
                                     font.pixelSize: Theme.fs(10.5)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                 }
 
                                 MouseArea {
@@ -480,7 +497,7 @@ Scope {
                                         text: root.islandState ? root.islandState.snoozeLabel(overlay.activeAppKey) : "Active"
                                         color: snoozePill.snoozed ? overlay.accentHi : (snoozeMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted)
                                         font.pixelSize: Theme.fs(10.5)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.Medium
                                     }
                                 }
@@ -599,7 +616,7 @@ Scope {
                                             : ""
                                         color: Pal.Palette.text
                                         font.pixelSize: Theme.fs(12)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.DemiBold
                                         wrapMode: Text.WordWrap
                                     }
@@ -631,7 +648,7 @@ Scope {
                                             text: firingRemBanner.rem ? ("Focus " + firingRemBanner.rem.appName) : "Focus App"
                                             color: "#1c1511"
                                             font.pixelSize: Theme.fs(11)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             font.weight: Font.Bold
                                         }
                                         MouseArea {
@@ -666,7 +683,7 @@ Scope {
                                             text: "Done"
                                             color: Pal.Palette.text
                                             font.pixelSize: Theme.fs(11)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             font.weight: Font.Medium
                                         }
                                         MouseArea {
@@ -717,7 +734,7 @@ Scope {
                                         text: root.islandState ? root.islandState.notifApp : ""
                                         color: Pal.Palette.accent
                                         font.pixelSize: Theme.fs(11)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.Bold
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
@@ -726,7 +743,7 @@ Scope {
                                         text: root.islandState ? root.islandState.notifTime : ""
                                         color: Pal.Palette.muted
                                         font.pixelSize: Theme.fs(10)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     }
                                     Rectangle {
                                         height: 24
@@ -751,7 +768,7 @@ Scope {
                                             text: "Dismiss"
                                             color: notifDismissMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted
                                             font.pixelSize: Theme.fs(10.5)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
                                         MouseArea {
                                             id: notifDismissMA
@@ -770,7 +787,7 @@ Scope {
                                     text: root.islandState ? root.islandState.notifSummary : ""
                                     color: Pal.Palette.text
                                     font.pixelSize: Theme.fs(12)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     font.weight: Font.DemiBold
                                     wrapMode: Text.WordWrap
                                 }
@@ -781,7 +798,7 @@ Scope {
                                     text: root.islandState ? root.islandState.notifBody : ""
                                     color: Pal.Palette.textSecondary
                                     font.pixelSize: Theme.fs(11)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     wrapMode: Text.WordWrap
                                 }
 
@@ -819,7 +836,7 @@ Scope {
                                                 text: modelData.text || ""
                                                 color: ovActMA.containsMouse ? overlay.accentHi : Pal.Palette.text
                                                 font.pixelSize: Theme.fs(11.5)
-                                                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                                 font.weight: Font.DemiBold
                                             }
 
@@ -967,7 +984,7 @@ Scope {
                                         }
                                         color: parent.pausedTrackLoaded ? Pal.Palette.textSecondary : (parent.mprisPlayingMatch ? overlay.accentHi : Pal.Palette.muted)
                                         font.pixelSize: Theme.fs(11)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -1034,7 +1051,7 @@ Scope {
                                             text: overlay.hasPlayer ? (overlay.media.title || "Unknown track") : "Nothing playing"
                                             color: overlay.hasPlayer ? Pal.Palette.text : Pal.Palette.muted
                                             font.pixelSize: Theme.fs(13)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             font.weight: Font.DemiBold
                                             onTextChanged: titleMarquee.restart()
                                         }
@@ -1073,7 +1090,7 @@ Scope {
                                         }
                                         color: Pal.Palette.muted
                                         font.pixelSize: Theme.fs(10)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         elide: Text.ElideRight
                                     }
 
@@ -1088,7 +1105,7 @@ Scope {
                                             text: Matcher.formatMediaTime(mediaCard.trackPos)
                                             color: Pal.Palette.muted
                                             font.pixelSize: Theme.fs(9)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
 
                                         Item {
@@ -1146,7 +1163,7 @@ Scope {
                                             text: mediaCard.trackLen > 0 ? Matcher.formatMediaTime(mediaCard.trackLen) : "--:--"
                                             color: Pal.Palette.muted
                                             font.pixelSize: Theme.fs(9)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
                                     }
                                 }
@@ -1242,7 +1259,7 @@ Scope {
                                     text: "Pomodoro"
                                     color: Pal.Palette.textSecondary
                                     font.pixelSize: Theme.fs(11)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     font.weight: Font.DemiBold
                                 }
 
@@ -1254,7 +1271,7 @@ Scope {
                                         : "Counts only while " + overlay.activeAppName + " is active"
                                     color: (p && p.running) ? overlay.accentHi : Pal.Palette.muted
                                     font.pixelSize: Theme.fs(10.5)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     elide: Text.ElideRight
                                 }
 
@@ -1288,7 +1305,7 @@ Scope {
                                         text: p ? (p.running ? "Pause" : "Resume") : "25m"
                                         color: overlay.accentHi
                                         font.pixelSize: Theme.fs(11)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.Bold
                                     }
 
@@ -1393,7 +1410,7 @@ Scope {
                                             : "All Reminders"
                                         color: Pal.Palette.text
                                         font.pixelSize: Theme.fs(12)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         font.weight: Font.DemiBold
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
@@ -1478,7 +1495,7 @@ Scope {
                                                         text: modelData.label
                                                         color: active ? overlay.accentHi : (scopeTabMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted)
                                                         font.pixelSize: Theme.fs(10.5)
-                                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                                         font.weight: Font.DemiBold
                                                     }
 
@@ -1518,7 +1535,7 @@ Scope {
                                             Layout.fillWidth: true
                                             color: Pal.Palette.text
                                             font.pixelSize: Theme.fs(12)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             verticalAlignment: TextInput.AlignVCenter
                                             clip: true
                                             Keys.onReturnPressed: overlay._submitQuickOrNext()
@@ -1588,7 +1605,7 @@ Scope {
                                         : ""
                                     color: overlay.accentHi
                                     font.pixelSize: Theme.fs(10)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     elide: Text.ElideRight
                                 }
 
@@ -1602,7 +1619,7 @@ Scope {
                                         text: "Remind at"
                                         color: Pal.Palette.muted
                                         font.pixelSize: Theme.fs(10)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     }
 
                                     Rectangle {
@@ -1617,7 +1634,7 @@ Scope {
                                             verticalAlignment: TextInput.AlignVCenter
                                             color: Pal.Palette.text
                                             font.pixelSize: Theme.fs(12)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             validator: IntValidator { bottom: 0; top: 23 }
                                             inputMethodHints: Qt.ImhDigitsOnly
                                             Keys.onReturnPressed: overlay._saveTimed()
@@ -1634,7 +1651,7 @@ Scope {
                                         text: ":"
                                         color: Pal.Palette.muted
                                         font.pixelSize: Theme.fs(12)
-                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                     }
 
                                     Rectangle {
@@ -1649,7 +1666,7 @@ Scope {
                                             verticalAlignment: TextInput.AlignVCenter
                                             color: Pal.Palette.text
                                             font.pixelSize: Theme.fs(12)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                             validator: IntValidator { bottom: 0; top: 59 }
                                             inputMethodHints: Qt.ImhDigitsOnly
                                             Keys.onReturnPressed: overlay._saveTimed()
@@ -1692,7 +1709,7 @@ Scope {
                                             text: "On return"
                                             color: retMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted
                                             font.pixelSize: Theme.fs(10.5)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
                                         MouseArea {
                                             id: retMA
@@ -1731,7 +1748,7 @@ Scope {
                                             color: "#1c1511"
                                             font.pixelSize: Theme.fs(10.5)
                                             font.weight: Font.Bold
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
                                         MouseArea {
                                             id: setMA
@@ -1751,7 +1768,7 @@ Scope {
                                         : "No reminders saved yet"
                                     color: Pal.Palette.muted
                                     font.pixelSize: Theme.fs(11)
-                                    font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                    font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                 }
 
                                 Flickable {
@@ -1825,7 +1842,7 @@ Scope {
                                                         text: modelData.text
                                                         color: modelData.done ? Pal.Palette.muted : Pal.Palette.text
                                                         font.pixelSize: Theme.fs(11)
-                                                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                                         font.strikeout: modelData.done
                                                         wrapMode: Text.WordWrap
                                                     }
@@ -1860,7 +1877,7 @@ Scope {
                                                             }
                                                             color: kindMA.containsMouse ? Pal.Palette.text : Pal.Palette.muted
                                                             font.pixelSize: Theme.fs(9.5)
-                                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                                         }
                                                         MouseArea {
                                                             id: kindMA
@@ -1930,7 +1947,7 @@ Scope {
                                             text: "Clear completed"
                                             color: clearDoneMA.containsMouse ? overlay.accentHi : Pal.Palette.muted
                                             font.pixelSize: Theme.fs(10.5)
-                                            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                                            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                                         }
                                         MouseArea {
                                             id: clearDoneMA

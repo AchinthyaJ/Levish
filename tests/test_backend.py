@@ -157,5 +157,37 @@ class TestPowerProfiles(unittest.TestCase):
         self.assertEqual(parse_profiles(""), {"active": "", "profiles": []})
 
 
+class TestUbuntuAndHyprCompat(unittest.TestCase):
+    def test_parse_hyprland_uses_lua(self):
+        from hyprland.ipc import parse_hyprland_uses_lua
+        self.assertTrue(parse_hyprland_uses_lua('{"tag": "v0.57.2"}'))
+        self.assertFalse(parse_hyprland_uses_lua('{"version": "0.53.3"}'))
+        self.assertFalse(parse_hyprland_uses_lua("Hyprland 0.48.1 built from branch main"))
+        self.assertTrue(parse_hyprland_uses_lua('{"version": "1.0.0"}'))
+        self.assertIsNone(parse_hyprland_uses_lua(""))
+
+    def test_desktop_dirs_include_snap_and_flatpak(self):
+        from applications.apps import build_desktop_dirs
+        dirs = [str(p) for p in build_desktop_dirs()]
+        self.assertIn("/var/lib/snapd/desktop/applications", dirs)
+        self.assertIn("/var/lib/flatpak/exports/share/applications", dirs)
+
+    def test_find_backlight_path_non_intel_fallback(self):
+        from brightness import _find_backlight_path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            amd = root / "amdgpu_bl0"
+            amd.mkdir()
+            (amd / "brightness").write_text("50")
+            (amd / "max_brightness").write_text("100")
+            self.assertEqual(_find_backlight_path(root), amd)
+
+            intel = root / "intel_backlight"
+            intel.mkdir()
+            (intel / "brightness").write_text("10")
+            (intel / "max_brightness").write_text("100")
+            self.assertEqual(_find_backlight_path(root), intel)
+
+
 if __name__ == "__main__":
     unittest.main()

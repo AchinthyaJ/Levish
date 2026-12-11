@@ -1,7 +1,10 @@
 """Power management actions: lock, suspend, restart, shutdown, logout."""
 import asyncio
 import logging
+from pathlib import Path
 from typing import Tuple
+
+from hyprland.ipc import parse_hyprland_uses_lua
 
 logger = logging.getLogger(__name__)
 
@@ -120,10 +123,25 @@ class PowerManager:
     async def logout(self) -> Tuple[bool, str]:
         """Log out of the Hyprland session."""
         logger.info("PowerManager: logging out")
-        # Hyprland 0.57 reads dispatchers as Lua; the legacy "exit" form is rejected.
-        ok, msg = await _run_cmd("hyprctl", "dispatch", "hl.dsp.exit()")
-        if ok:
-            return True, "Logged out"
+        ok_ver, ver_out = await _run_cmd("hyprctl", "version", "-j")
+        use_lua = parse_hyprland_uses_lua(ver_out) if ok_ver else None
+
+        if use_lua is False:
+            commands = (
+                ("hyprctl", "dispatch", "exit"),
+                ("hyprctl", "dispatch", "hl.dsp.exit()"),
+            )
+        else:
+            commands = (
+                ("hyprctl", "dispatch", "hl.dsp.exit()"),
+                ("hyprctl", "dispatch", "exit"),
+            )
+
+        msg = ""
+        for cmd in commands:
+            ok, msg = await _run_cmd(*cmd)
+            if ok:
+                return True, "Logged out"
         return False, f"Logout failed: {msg}"
 
     async def hibernate(self) -> Tuple[bool, str]:

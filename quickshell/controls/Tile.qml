@@ -87,7 +87,7 @@ Rectangle {
                 transform: [badgeBounce.scaleTransform, badgeBounce.translateTransform]
                 opacity: Pal.Palette.liquidGlass && toggleMA.pressed ? 0.75 : 1.0
                 Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
-                Behavior on opacity { SpringAnimation { spring: 5; damping: 0.45 } }
+                Behavior on opacity { SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping } }
                 C.Icon {
                     anchors.centerIn: parent
                     width: 16; height: 16

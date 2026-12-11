@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "../hypr/HyprCompat.js" as HyprCompat
 
 Item {
     id: svc
@@ -71,7 +72,7 @@ Item {
         const op = svc._savedOpacity > 0 ? svc._savedOpacity : 1.0
         svc._dimmedAddr = ""
         svc._savedOpacity = 1.0
-        Hyprland.dispatch('hl.dsp.window.set_prop({ prop = "opacity", value = ' + op + ', window = "address:' + addr + '" })')
+        Hyprland.dispatch(HyprCompat.dispatchSetOpacity(addr, op))
     }
 
     function _beginDimmedWindow(addr) {
@@ -153,7 +154,7 @@ Item {
         svc.workspaceMoved()
 
         if (!checkFloatState) {
-            Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + targetWs + ', window = "address:' + norm + '", follow = false })')
+            Hyprland.dispatch(HyprCompat.dispatchMoveWindow(norm, targetWs))
             Hyprland.refreshWorkspaces()
             Hyprland.refreshToplevels()
             return
@@ -254,7 +255,7 @@ Item {
                     }
                 } catch (e) {}
             }
-            Hyprland.dispatch('hl.dsp.window.set_prop({ prop = "opacity", value = 0.52, window = "address:' + svc._dimmedAddr + '" })')
+            Hyprland.dispatch(HyprCompat.dispatchSetOpacity(svc._dimmedAddr, 0.52))
         }
     }
 
@@ -346,14 +347,14 @@ Item {
                         if (svc.normalizeAddr(list[i].address) === addr) {
                             const isFloating = !!list[i].floating
                             if (isFloating !== wantFloating) {
-                                Hyprland.dispatch('hl.dsp.window.float({ action = "' + (wantFloating ? "set" : "unset") + '", window = "address:' + addr + '" })')
+                                Hyprland.dispatch(HyprCompat.dispatchSetFloating(addr, wantFloating))
                             }
                             break
                         }
                     }
                 }
             }
-            Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + targetWs + ', window = "address:' + addr + '", follow = false })')
+            Hyprland.dispatch(HyprCompat.dispatchMoveWindow(addr, targetWs))
             Hyprland.refreshWorkspaces()
             Hyprland.refreshToplevels()
         }

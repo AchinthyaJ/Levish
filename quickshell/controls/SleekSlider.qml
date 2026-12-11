@@ -50,7 +50,7 @@ ColumnLayout {
     readonly property real frac: Math.max(0, Math.min(1, (shownVal - lo) / Math.max(1, 100 - lo)))
 
     Behavior on _velStretch {
-        SpringAnimation { spring: 5.5; damping: 0.45 }
+        SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping }
     }
 
     Timer {
@@ -80,7 +80,7 @@ ColumnLayout {
             text: s.label
             color: Pal.Palette.text
             font.pixelSize: Theme.fs(11.5)
-            font.family: "JetBrains Mono"
+            font.family: Pal.Palette.fontFamily
             font.weight: Font.Medium
             elide: Text.ElideRight
             Layout.fillWidth: true
@@ -94,7 +94,7 @@ ColumnLayout {
             text: (s.muted && !s._lockingLocal) ? "Muted" : Math.round(s.shownVal) + "%"
             color: (s.muted && !s._lockingLocal) ? Pal.Palette.muted : Pal.Palette.textSecondary
             font.pixelSize: Theme.fs(11)
-            font.family: "JetBrains Mono"
+            font.family: Pal.Palette.fontFamily
         }
     }
 
@@ -203,8 +203,8 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Math.max(-4, Math.min(track.width - width + 4, track.thumbCenter - width / 2))
 
-                Behavior on width { SpringAnimation { spring: 4.2; damping: 0.28 } }
-                Behavior on height { SpringAnimation { spring: 4.2; damping: 0.28 } }
+                Behavior on width { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
+                Behavior on height { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
 
                 // Solid off-white pill at rest; transparent container when refractive lens is active
                 color: glassy ? "transparent" : Pal.Palette.text
@@ -214,7 +214,7 @@ ColumnLayout {
 
                 // Velocity squash & stretch while dragging + liquidy hover bounce
                 property real hoverLift: (!thumb.isHeld && ma.containsMouse) ? 1.15 : 1.0
-                Behavior on hoverLift { SpringAnimation { spring: 3.6; damping: 0.24 } }
+                Behavior on hoverLift { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
 
                 transform: Scale {
                     origin.x: thumb.width / 2

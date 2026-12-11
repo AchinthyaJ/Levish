@@ -65,7 +65,7 @@ Card {
                         anchors.centerIn: parent
                         text: Math.round(card.value) + "%"
                         color: card.tint
-                        font.family: "JetBrains Mono"; font.pixelSize: Theme.fs(14); font.weight: Font.Bold
+                        font.family: Pal.Palette.fontFamily; font.pixelSize: Theme.fs(14); font.weight: Font.Bold
                     }
                 }
             }
@@ -75,7 +75,7 @@ Card {
             spacing: 8
             Text {
                 text: (card.temp === null ? "--" : Math.round(card.temp) + "°C")
-                color: Pal.Palette.muted; font.pixelSize: Theme.fs(10); font.family: "JetBrains Mono"
+                color: Pal.Palette.muted; font.pixelSize: Theme.fs(10); font.family: Pal.Palette.fontFamily
             }
             // Thin usage track: 3px, neutral, the fill carries the accent.
             Rectangle {

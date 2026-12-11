@@ -12,6 +12,7 @@ import "../common/Theme.js" as Theme
 import "." as B
 import "../common" as Pal
 import "../island" as I
+import "../hypr/HyprCompat.js" as HyprCompat
 
 PanelWindow {
     id: bar
@@ -24,6 +25,7 @@ PanelWindow {
     signal powerClicked()
     signal settingsClicked()
     signal islandClicked()
+    signal backgroundClicked()
     signal workspaceAction()
     // A tray app was clicked and has a menu: shell.qml opens the styled menu under the icon.
     signal trayMenuRequested(var item, real x)
@@ -95,8 +97,7 @@ PanelWindow {
         bar.workspaceAction()
         bar.pendingDeleteWs = -1
         wsProc.running = false
-        // Hyprland 0.57 reads dispatchers as Lua: the legacy "workspace N" form is rejected.
-        wsProc.command = ["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + Number(wid) + " })"]
+        wsProc.command = ["hyprctl", "dispatch", HyprCompat.dispatchFocusWorkspace(wid)]
         wsProc.running = true
     }
 
@@ -458,11 +459,14 @@ PanelWindow {
             }
         }
 
-        // Cancel workspace delete mode if clicked elsewhere on the bar
+        // Cancel workspace delete mode and dismiss open panels if clicked elsewhere on the bar
         MouseArea {
             anchors.fill: parent
             z: -1
-            onClicked: bar.pendingDeleteWs = -1
+            onPressed: {
+                bar.pendingDeleteWs = -1
+                bar.backgroundClicked()
+            }
         }
 
         // ── Island capsules (drawn only in islands mode) ───────────────
@@ -556,7 +560,7 @@ PanelWindow {
             id: rowL
             // Islands: the outer capsules reach the bar's edges, so the group is as wide as the bar.
             // Unified: the usual inset from the edges.
-            anchors { fill: parent; leftMargin: bar.islands ? bar.islandPad : 14; rightMargin: bar.islands ? bar.islandPad : 14 }
+            anchors { fill: parent; leftMargin: bar.islands ? bar.islandPad : 16; rightMargin: bar.islands ? bar.islandPad : 16 }
             spacing: bar.islands ? bar.islandGap : 12
 
             // =========================================================
@@ -610,7 +614,7 @@ PanelWindow {
 
                     // CPU Indicator
                     Row {
-                        spacing: 6
+                        spacing: 8
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "cpu"
@@ -623,7 +627,7 @@ PanelWindow {
                             text: Math.round(bar.store.metrics.cpu_percent) + "%"
                             color: Pal.Palette.text
                             font.pixelSize: Theme.fs(14)
-                            font.family: "JetBrains Mono"
+                            font.family: Pal.Palette.fontFamily
                             font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -631,7 +635,7 @@ PanelWindow {
 
                     // RAM Indicator
                     Row {
-                        spacing: 6
+                        spacing: 8
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
                             kind: "ram"
@@ -644,7 +648,7 @@ PanelWindow {
                             text: Math.round(bar.store.metrics.ram_percent) + "%"
                             color: Pal.Palette.text
                             font.pixelSize: Theme.fs(14)
-                            font.family: "JetBrains Mono"
+                            font.family: Pal.Palette.fontFamily
                             font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -652,7 +656,7 @@ PanelWindow {
 
                     // GPU Indicator (if available)
                     Row {
-                        spacing: 6
+                        spacing: 8
                         visible: (bar.themeStore ? bar.themeStore.showGpu : true) && bar.store.metrics.gpu_percent !== null && bar.store.metrics.gpu_percent !== undefined
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
@@ -666,7 +670,7 @@ PanelWindow {
                             text: Math.round(bar.store.metrics.gpu_percent || 0) + "%"
                             color: Pal.Palette.text
                             font.pixelSize: Theme.fs(14)
-                            font.family: "JetBrains Mono"
+                            font.family: Pal.Palette.fontFamily
                             font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -674,7 +678,7 @@ PanelWindow {
 
                     // CPU Temperature (if available)
                     Row {
-                        spacing: 5
+                        spacing: 4
                         visible: (bar.themeStore ? bar.themeStore.showTemp : true) && bar.store.metrics.cpu_temp !== null && bar.store.metrics.cpu_temp !== undefined
                         anchors.verticalCenter: parent.verticalCenter
                         C.Icon {
@@ -688,7 +692,7 @@ PanelWindow {
                             text: Math.round(bar.store.metrics.cpu_temp || 0) + "°"
                             color: Pal.Palette.muted
                             font.pixelSize: Theme.fs(14)
-                            font.family: "JetBrains Mono"
+                            font.family: Pal.Palette.fontFamily
                             font.weight: Font.Medium
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -779,7 +783,7 @@ PanelWindow {
                                 text: String(modelData.id)
                                 color: isDragTarget ? "#ffffff" : (modelData.focused ? "#1c1511" : Pal.Palette.text)
                                 font.pixelSize: isDragTarget ? Theme.fs(13) : Theme.fs(11)
-                                font.family: bar.themeStore ? bar.themeStore.fontFamily : "JetBrains Mono"
+                                font.family: Pal.Palette.fontFamily
                                 font.weight: Font.Bold
                             }
                         }
@@ -1039,7 +1043,7 @@ PanelWindow {
                 Rectangle {
                     id: statusZone
                     visible: bar.themeStore ? bar.themeStore.showStatus : true
-                    implicitWidth: statusRow.childrenRect.width + 14
+                    implicitWidth: statusRow.childrenRect.width + 16
                     implicitHeight: bar.zoneH
                     radius: 8
                     color: statusMA.containsMouse || bar.statusOpen ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, statusMA.pressed ? 0.05 : 0.03) : "transparent"
@@ -1078,9 +1082,9 @@ PanelWindow {
 
                     Row {
                         id: statusRow
-                        x: 7
+                        x: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 10
+                        spacing: 12
 
                         // Wi-Fi
                         C.Icon {
@@ -1093,7 +1097,7 @@ PanelWindow {
 
                         // Audio Volume + mini level bar
                         Row {
-                            spacing: 6
+                            spacing: 8
                             anchors.verticalCenter: parent.verticalCenter
 
                             C.Icon {
@@ -1120,7 +1124,7 @@ PanelWindow {
 
                         // Battery
                         Row {
-                            spacing: 5
+                            spacing: 4
                             anchors.verticalCenter: parent.verticalCenter
                             B.BatteryIcon {
                                 level: bar.store.battery.percent
@@ -1131,7 +1135,7 @@ PanelWindow {
                                 text: bar.store.battery.percent + "%"
                                 color: Pal.Palette.text
                                 font.pixelSize: Theme.fs(11)
-                                font.family: "JetBrains Mono"
+                                font.family: Pal.Palette.fontFamily
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                         }
@@ -1152,7 +1156,7 @@ PanelWindow {
                 Rectangle {
                     id: trayZone
                     visible: (bar.themeStore ? bar.themeStore.showTray : true) && SystemTray.items.values.length > 0
-                    implicitWidth: trayRow.childrenRect.width + 14
+                    implicitWidth: trayRow.childrenRect.width + 16
                     implicitHeight: bar.zoneH
                     radius: 8
                     color: "transparent"
@@ -1161,22 +1165,27 @@ PanelWindow {
 
                     Row {
                         id: trayRow
-                        x: 7
+                        x: 8
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
 
                         Repeater {
                             model: SystemTray.items
-                            Item {
+                            Rectangle {
                                 id: trayItem
                                 required property var modelData
-                                width: 20; height: 20
+                                width: 24; height: 24
+                                radius: 8
+                                color: trayMA.containsMouse ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, trayMA.pressed ? 0.14 : 0.08) : "transparent"
+                                Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
                                 anchors.verticalCenter: parent.verticalCenter
                                 C.LiquidBounce {
                                     id: trayBounce
                                     hovered: trayMA.containsMouse
                                     pressed: trayMA.pressed
-                                    hoverScale: 1.16
+                                    hoverScale: 1.14
+                                    pressScaleX: 0.94
+                                    pressScaleY: 0.90
                                     maxPull: 1.5
                                 }
                                 transform: [trayBounce.scaleTransform, trayBounce.translateTransform]
@@ -1260,8 +1269,8 @@ PanelWindow {
                 // Power Button (5-option power menu)
                 Rectangle {
                     id: powerBtn
-                    implicitWidth: 28; implicitHeight: 28
-                    radius: 14
+                    implicitWidth: 32; implicitHeight: 32
+                    radius: 16
                     color: pwrMA.containsMouse || bar.powerOpen ? "#33e94560" : Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, 0.03)
                     border.color: pwrMA.containsMouse || bar.powerOpen ? "#66e94560" : "transparent"
                     border.width: (pwrMA.containsMouse || bar.powerOpen) ? 1 : 0
@@ -1275,11 +1284,11 @@ PanelWindow {
                     }
                     transform: [pwrBounce.scaleTransform, pwrBounce.translateTransform]
                     Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
-                    C.GlassHighlight { radius: 14; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
+                    C.GlassHighlight { radius: 16; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; rimStrength: 0.65; sheenStrength: 0.7 }
 
                     C.Icon {
                         anchors.centerIn: parent
-                        width: 14; height: 14
+                        width: 16; height: 16
                         kind: "power"
                         tint: pwrMA.containsMouse || bar.powerOpen ? "#f0708a" : (bar.themeStore ? bar.themeStore.accentColor : Pal.Palette.accent)
                     }
@@ -1350,7 +1359,7 @@ PanelWindow {
                     text: bar.dragService ? bar.dragService.dragTitle : ""
                     color: Pal.Palette.text
                     font.pixelSize: Theme.fs(12)
-                    font.family: bar.themeStore ? bar.themeStore.fontFamily : "JetBrains Mono"
+                    font.family: bar.themeStore ? bar.themeStore.fontFamily : Pal.Palette.fontFamily
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     width: Math.min(implicitWidth, 160)

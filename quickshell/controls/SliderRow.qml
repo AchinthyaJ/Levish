@@ -37,7 +37,7 @@ ColumnLayout {
         Text {
             text: Math.round(row.value) + "%"
             color: Pal.Palette.muted
-            font.pixelSize: Theme.fs(11); font.family: "JetBrains Mono"
+            font.pixelSize: Theme.fs(11); font.family: Pal.Palette.fontFamily
             Layout.preferredWidth: 34
             horizontalAlignment: Text.AlignRight
         }

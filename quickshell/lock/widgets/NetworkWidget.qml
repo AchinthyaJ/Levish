@@ -38,7 +38,7 @@ Ctrl.GlassCard {
             Text {
                 text: root.ssid
                 color: root.isConnected ? "#f5f9fd" : "#8aa0b4"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(11 * root.screenScale)
                 font.weight: Font.Medium
                 elide: Text.ElideRight

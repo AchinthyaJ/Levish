@@ -58,7 +58,7 @@ Item {
     property real glassOpacity: 0.85
     property real dockOpacity: 0.76
     property int cornerRadius: 22
-    property string fontFamily: "JetBrains Mono"
+    property string fontFamily: "SF Pro"
 
     property int barHeight: 34
     property string clockFormat: "HH:mm"

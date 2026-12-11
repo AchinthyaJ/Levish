@@ -73,7 +73,7 @@ ColumnLayout {
             Layout.alignment: root.alignment
             text: root.greeting + ","
             color: root.themeStore ? root.themeStore.accentColor : Pal.Palette.accent
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(14 * root.screenScale)
             font.weight: Font.DemiBold
         }
@@ -85,7 +85,7 @@ ColumnLayout {
             Layout.alignment: root.alignment
             text: (root.themeStore && root.themeStore.lockShowDisplayName) ? root.finalDisplayName : root.username
             color: "#f5f9fd"
-            font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+            font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
             font.pixelSize: Math.round(20 * root.screenScale)
             font.weight: Font.Bold
             font.letterSpacing: -0.2
@@ -102,7 +102,7 @@ ColumnLayout {
                 visible: root.themeStore ? root.themeStore.lockShowUsername : true
                 text: "@" + root.username
                 color: "#9fb0c6"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(12 * root.screenScale)
             }
 
@@ -110,7 +110,7 @@ ColumnLayout {
                 visible: (root.themeStore ? root.themeStore.lockShowHostname : false) && root.hostName !== ""
                 text: "on " + root.hostName
                 color: "#6b829e"
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.pixelSize: Math.round(12 * root.screenScale)
             }
         }

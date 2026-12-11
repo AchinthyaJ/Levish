@@ -65,7 +65,7 @@ Item {
         opacity: (root.isActiveState && !root.open) ? 0.22 : 0.0
         scale: root.hovered && !root.open && !pillMA.dragging ? 1.045 : 1.0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(200); easing.type: Easing.OutCubic } }
-        Behavior on scale { SpringAnimation { spring: 3.6; damping: 0.28 } }
+        Behavior on scale { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
     }
 
     Rectangle {
@@ -166,7 +166,7 @@ Item {
                 text: root.islandState ? root.islandState.osdPrefix : ""
                 color: Pal.Palette.muted
                 font.pixelSize: Theme.fs(11)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Medium
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, 90)
@@ -192,7 +192,7 @@ Item {
                 text: root.islandState ? root.islandState.osdLabel : ""
                 color: osdRow.kind === "no_audio" ? Pal.Palette.muted : Pal.Palette.text
                 font.pixelSize: Theme.fs(11)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.DemiBold
             }
         }
@@ -241,7 +241,7 @@ Item {
                 text: reminderRow.rem ? reminderRow.rem.appName : ""
                 color: Pal.Palette.accent
                 font.pixelSize: Theme.fs(11)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Bold
                 visible: text !== ""
             }
@@ -251,7 +251,7 @@ Item {
                 text: reminderRow.rem ? reminderRow.rem.text : ""
                 color: Pal.Palette.text
                 font.pixelSize: Theme.fs(12)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Medium
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, 190)
@@ -325,7 +325,7 @@ Item {
                 text: root.islandState ? root.islandState.notifApp : ""
                 color: Pal.Palette.accent
                 font.pixelSize: Theme.fs(11)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.DemiBold
                 visible: text !== ""
                 width: Math.min(implicitWidth, 80)
@@ -337,7 +337,7 @@ Item {
                 text: root.islandState ? root.islandState.notifSummary : ""
                 color: Pal.Palette.text
                 font.pixelSize: Theme.fs(12)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Medium
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, notifRow.actionsList.length > 0 ? 150 : 210)
@@ -371,7 +371,7 @@ Item {
                         text: modelData.text || ""
                         color: Pal.Palette.accent
                         font.pixelSize: Theme.fs(10.5)
-                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                         width: Math.min(implicitWidth, 80)
@@ -412,7 +412,7 @@ Item {
                 text: root.islandState ? root.islandState.activeAppName : ""
                 color: Pal.Palette.textSecondary
                 font.pixelSize: Theme.fs(12)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Medium
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, 140)
@@ -424,7 +424,7 @@ Item {
                 text: pomo ? Matcher.formatClock(pomo.remainingSec) : "00:00"
                 color: Pal.Palette.accent
                 font.pixelSize: Theme.fs(12)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.Bold
             }
         }
@@ -477,7 +477,7 @@ Item {
                 }
                 color: Pal.Palette.text
                 font.pixelSize: Theme.fs(12)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 width: Math.min(implicitWidth, 230)
@@ -538,7 +538,7 @@ Item {
                 }
                 color: Pal.Palette.text
                 font.pixelSize: Theme.fs(14)
-                font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                 font.weight: Font.DemiBold
                 font.letterSpacing: 0.2
                 elide: Text.ElideMiddle
@@ -576,7 +576,7 @@ Item {
                             : ""
                         color: root.islandState && root.islandState.appAudioMuted ? Pal.Palette.muted : Pal.Palette.accent
                         font.pixelSize: Theme.fs(10)
-                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                         font.weight: Font.DemiBold
                     }
                 }
@@ -616,7 +616,7 @@ Item {
                         text: root.islandState ? String(root.islandState.currentPendingReminders) : ""
                         color: Pal.Palette.accent
                         font.pixelSize: Theme.fs(10)
-                        font.family: root.themeStore ? root.themeStore.fontFamily : "JetBrains Mono"
+                        font.family: root.themeStore ? root.themeStore.fontFamily : Pal.Palette.fontFamily
                         font.weight: Font.Bold
                     }
                 }

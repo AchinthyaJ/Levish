@@ -5,6 +5,7 @@
 //   C.LiquidBounce { id: bounce; hovered: ma.containsMouse; pressed: ma.pressed }
 //   transform: [bounce.scaleTransform, bounce.translateTransform]
 import QtQuick
+import "Theme.js" as Theme
 import "." as Pal
 
 Item {
@@ -21,10 +22,10 @@ Item {
     property real pressScaleY: 0.90
     property real impulse: 0.048
     property real maxPull: 2.4
-    property real springX: 3.6
-    property real springY: 2.9
-    property real dampingX: 0.24
-    property real dampingY: 0.22
+    property real springX: Theme.springInteractive.spring
+    property real springY: Theme.springInteractive.spring
+    property real dampingX: Theme.springInteractive.damping
+    property real dampingY: Theme.springInteractive.damping
 
     readonly property bool motionOn: !(Pal.Palette.store && Pal.Palette.store.reducedMotion)
     readonly property bool isHovered: root.active && (root.hovered || (root.trackHover && (hoverMA.containsMouse || hh.hovered)))
@@ -114,7 +115,7 @@ Item {
     readonly property Translate translateTransform: Translate {
         x: root.targetPullX
         y: root.targetPullY
-        Behavior on x { enabled: root.motionOn; SpringAnimation { spring: 3.4; damping: 0.28 } }
-        Behavior on y { enabled: root.motionOn; SpringAnimation { spring: 3.4; damping: 0.28 } }
+        Behavior on x { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping } }
+        Behavior on y { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping } }
     }
 }

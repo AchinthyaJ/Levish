@@ -153,7 +153,7 @@ PanelWindow {
                                 text: modelData.key
                                 color: Pal.Palette.muted
                                 font.pixelSize: Theme.fs(10)
-                                font.family: "JetBrains Mono"
+                                font.family: Pal.Palette.fontFamily
                                 font.weight: Font.Bold
                             }
                         }
@@ -161,7 +161,7 @@ PanelWindow {
                         // Icon
                         C.Icon {
                             Layout.preferredWidth: 19; Layout.preferredHeight: 19
-                            stroke: 2.0
+                            stroke: 1.85
                             kind: modelData.icon
                             hierarchical: true
                             secondaryOpacity: 0.68

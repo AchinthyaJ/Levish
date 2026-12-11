@@ -16,6 +16,8 @@ var solidCardEdge  = "#2a4452"   // slightly lighter card border
 var cardStroke = "#14ffffff"
 var text       = "#f5f9fd"
 var muted      = "#9fb0c6"
+var fontFamily = "SF Pro"
+var fontMono   = "JetBrains Mono"
 var track      = "#22ffffff"
 var badge      = "#0e1420"
 
@@ -33,7 +35,7 @@ var radiusBadge  = 20
 var barHeight    = 34
 var barGap       = 16    // space between islands (spreads them across the bar)
 var barEdge      = 0     // islands sit on the top edge
-var islandPad    = 7   // inner horizontal padding of each island (narrower islands)
+var islandPad    = 8     // inner horizontal padding of each island (8px grid)
 
 // Drop-down panels grow out of an island: concave fillets join the island's
 // bottom edge, and the bottom corners use dropRadius.
@@ -98,9 +100,12 @@ var radiusControl = 9
 var radiusRow     = 10
 var radiusCardSet = 14
 
-// Motion (milliseconds). Reduced motion sets these to 0 in code that reads them.
+// Motion (milliseconds) and canonical physical spring presets.
 var durationFast = 120
 var durationBase = 180
+var springSnappy      = { spring: 5.0, damping: 0.42 }
+var springInteractive = { spring: 3.8, damping: 0.32 }
+var springGentle      = { spring: 2.8, damping: 0.46 }
 // Scale for short UI animations. ThemeStore sets it to 0 when reduced motion is on.
 var motionScale = 1.0
 // Duration in ms for a short animation, honouring reduced motion. Use for literal durations.

@@ -93,33 +93,34 @@ Everything is configurable in Settings, and the settings are stored in one file 
 
 ## Requirements
 
-Levish was developed and tested on **Arch Linux (CachyOS)** with the versions below. Other versions may work.
+Levish was developed on **Arch Linux (CachyOS)** and also supports **Ubuntu / Debian** systems running Hyprland (both Hyprland `< 0.57` Hyprlang configs and `0.57+` Lua configs).
 
-| Component | Package (Arch) | Tested with |
-|---|---|---|
-| Hyprland | `hyprland` | 0.57.2 |
-| Quickshell (the `qs` command) | `noctalia-qs` (AUR) | 0.0.12 |
-| Wallpaper | `hyprpaper` | 0.8.5 |
-| Lock screen | `hyprlock` | 0.9.7 |
-| Idle locking (optional) | `hypridle` | 0.1.8 |
-| Night light | `hyprsunset` | 0.4.0 |
-| Python 3 with psutil, D-Bus and GObject | `python`, `python-psutil`, `python-dbus`, `python-gobject` | Python 3.14, psutil 7.2, dbus-python 1.5, PyGObject 3.58 |
-| Wi-Fi | `networkmanager` (`nmcli`) | 1.58 |
-| Bluetooth | `bluez`, `bluez-utils` (`bluetoothctl`) | 5.88 |
-| Audio | `pipewire`, `libpulse` (`pactl`) | PipeWire 1.6 |
-| Brightness | `brightnessctl` | 0.5.1 |
-| Media controls | `playerctl` | 2.4.1 |
-| Clipboard history | `wl-clipboard` (`wl-copy`, `wl-paste`) | 2.3.0 |
+| Component | Package (Arch) | Package (Ubuntu) | Tested with (Arch) |
+|---|---|---|---|
+| Hyprland | `hyprland` | `hyprland` (25.10+/26.04+ `universe`, or PPA/source on 24.04) | 0.57.2 |
+| Quickshell (the `qs` command) | `noctalia-qs` (AUR) | `quickshell` (PPA) or `noctalia-qs` (built from source) | 0.0.12 |
+| Wallpaper | `hyprpaper` | `hyprpaper` (optional; shell also renders wallpapers) | 0.8.5 |
+| Lock screen | `hyprlock` | `hyprlock` | 0.9.7 |
+| Idle locking (optional) | `hypridle` | `hypridle` | 0.1.8 |
+| Night light | `hyprsunset` | `hyprsunset` | 0.4.0 |
+| Python 3 with psutil, D-Bus and GObject | `python`, `python-psutil`, `python-dbus`, `python-gobject` | `python3`, `python3-psutil`, `python3-dbus`, `python3-gi` | Python 3.14, psutil 7.2, dbus-python 1.5, PyGObject 3.58 |
+| Wi-Fi | `networkmanager` (`nmcli`) | `network-manager` (`nmcli`) | 1.58 |
+| Bluetooth | `bluez`, `bluez-utils` (`bluetoothctl`) | `bluez` | 5.88 |
+| Audio | `pipewire`, `libpulse` (`pactl`) | `pipewire`, `pipewire-pulse`, `pipewire-bin`, `pulseaudio-utils`, `wireplumber` | PipeWire 1.6 |
+| Brightness | `brightnessctl` | `brightnessctl` | 0.5.1 |
+| Media controls | `playerctl` | `playerctl` | 2.4.1 |
+| Clipboard history | `wl-clipboard` (`wl-copy`, `wl-paste`) | `wl-clipboard` | 2.3.0 |
+| Power profiles (optional) | `power-profiles-daemon` | `power-profiles-daemon` | — |
 
-Recommended: the **JetBrains Mono** font, which is the default font family.
+Recommended: the **JetBrains Mono** font (`ttf-jetbrains-mono` on Arch, `fonts-jetbrains-mono` on Ubuntu), which is the default font family, plus `sound-theme-freedesktop` and `imagemagick` (for wallpaper accent extraction).
 
-The official `quickshell` package from the Arch repositories also provides `qs`. It has **not** been tested with Levish. The installer uses `noctalia-qs`.
+The official `quickshell` package also provides `qs`. On Arch, the installer uses `noctalia-qs`; on Ubuntu, it uses `quickshell` if available via `apt` (e.g. `ppa:avengemedia/danklinux`) or builds `noctalia-qs` from source.
 
 ---
 
 ## Installation
 
-### Option 1: one-line install (Arch, CachyOS, EndeavourOS, Manjaro)
+### Option 1: one-line install (Arch, CachyOS, EndeavourOS, Manjaro, Ubuntu, Debian)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/AchinthyaJ/Levish/main/install.sh | bash
@@ -132,13 +133,18 @@ git clone https://github.com/AchinthyaJ/Levish.git && cd Levish && ./install.sh
 ```
 
 The installer:
-1. Installs required official packages with `pacman` and `noctalia-qs` from the AUR with `yay` or `paru` (asking for your password).
+1. Installs required system packages (`pacman` + `yay`/`paru` on Arch; `apt` on Ubuntu/Debian, and builds `noctalia-qs` from source if `qs` is not already installed or available via `apt`).
 2. Installs Levish to `~/.local/share/levish` (preserving any existing `config/*.json` files).
 3. Installs `levish`, `levish-stop`, `levish-reload`, and `levish-ipc` wrappers in `~/.local/bin`.
-4. Wires Hyprland autostart, keybinds, and drag hooks (`~/.config/hypr/config/levish.lua` or `~/.config/hypr/levish.conf`) safely with a `.levish.bak` backup if not already configured (pass `--no-hypr` to skip, or `--in-place` to run directly from your clone).
+4. Wires Hyprland autostart, keybinds, and drag hooks (`~/.config/hypr/config/levish.lua` or `~/.config/hypr/levish.conf`) safely with a `.levish.bak` backup if not already configured (pass `--no-hypr` to skip, `--in-place` to run directly from your clone, or `--skip-qs` to manage `qs` yourself on Ubuntu).
 5. Runs the Python and JS test suites and starts Levish if you're inside a Hyprland session.
 
 Make sure `~/.local/bin` is on your `PATH` (or run `~/.local/share/levish/scripts/launch.sh`).
+
+> **Ubuntu notes:**
+> - **Ubuntu 25.10 / 26.04+**: `hyprland` is available in `universe` (`sudo add-apt-repository universe`).
+> - **Ubuntu 24.04 LTS**: `hyprland` is not in the default `noble` apt repositories — install Hyprland first (via a PPA, Nix, or source build), then run `./install.sh`.
+> - **Quickshell (`qs`)**: You can install `quickshell` beforehand via `ppa:avengemedia/danklinux` or Nix, or let `./install.sh` build `noctalia-qs` from source into `/usr/local/bin/qs`.
 
 ### Option 2: by hand
 
@@ -311,7 +317,7 @@ Clipboard history and the notification history are held in memory. Nothing from 
 ## Known limitations
 
 - The lock screen calls hyprlock with a Levish-generated config. Only reading the code has confirmed that path. Test it on your machine before you rely on it: press Lock, then unlock with your password.
-- The installer supports Arch and its derivatives only. On other systems, install the packages in [Requirements](#requirements) by hand.
+- The installer supports Arch-based and Ubuntu/Debian-based distributions. On Ubuntu 24.04 LTS, install Hyprland beforehand (PPA, Nix, or source build); on other distributions, install the packages in [Requirements](#requirements) by hand.
 - The bar is not per monitor. The dock can be shown on one monitor or on all of them (`dock.monitor`).
 - Clipboard history is text only.
 - There is no media on-screen display (track changes do not show a popup).
@@ -334,7 +340,7 @@ scripts/        launch, stop, reload, dev, levish-ipc, lock-screen helper script
 tests/          Python and Node.js unit tests
 docs/           Configuration reference and the development feature audit
 screenshots/    Images used in this README
-install.sh      Installer for Arch-based systems
+install.sh      Installer for Arch and Ubuntu/Debian systems
 LICENSE         MIT license
 VERSION         Release version (kept in step with quickshell/common/Version.js)
 ```

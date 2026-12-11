@@ -91,7 +91,7 @@ Flickable {
 
         return allWallpapers.filter(item => {
             // Category check
-            if (cat === "hyprland" && !item.startsWith("/usr/share/hypr")) return false
+            if (cat === "hyprland" && !item.startsWith("/usr/share/hypr") && !item.startsWith("/usr/local/share/hypr")) return false
             if (cat === "pictures" && item.indexOf("/Pictures") < 0) return false
             if (cat === "system" && !item.startsWith("/usr/share/backgrounds") && !item.startsWith("/usr/share/wallpapers")) return false
             if (cat === "custom") {

@@ -68,6 +68,13 @@ Item {
         radius: 14
         color: hover.containsMouse ? Pal.Palette.dockHover : (cell.focusedApp ? Pal.Palette.dockActive : "transparent")
         Behavior on color { ColorAnimation { duration: Theme.dur(160) } }
+        C.GlassHighlight {
+            radius: 14
+            active: Pal.Palette.liquidGlass && (hover.containsMouse || cell.focusedApp)
+            ink: Pal.Palette.ink
+            rimStrength: 0.7
+            sheenStrength: 0.8
+        }
     }
 
     Image {
@@ -110,6 +117,7 @@ Item {
             anchors.centerIn: parent
             text: cell.label.length > 0 ? cell.label.charAt(0).toUpperCase() : "?"
             color: Pal.Palette.muted
+            font.family: Pal.Palette.fontFamily
             font.pixelSize: Theme.fs(cell.iconSize * 0.42)
             font.weight: Font.Bold
         }
@@ -156,7 +164,8 @@ Item {
         radius: 8
         color: Pal.Palette.dockTip
         border.color: Pal.Palette.dockEdge
-        border.width: 1
+        border.width: Pal.Palette.liquidGlass ? 0 : 1
+        C.GlassHighlight { radius: 8; active: Pal.Palette.liquidGlass; ink: Pal.Palette.ink; interactive: false }
         opacity: hover.containsMouse && cell.label.length > 0 && !cell.dragging ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(140) } }

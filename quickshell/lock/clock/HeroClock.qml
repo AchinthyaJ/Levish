@@ -14,7 +14,7 @@ ColumnLayout {
     readonly property real finalScale: screenScale * (themeStore ? themeStore.lockClockScale : 1.0)
     readonly property bool is12Hour: (themeStore ? themeStore.lockClockFormat : "HH:mm").indexOf("AP") >= 0 || (themeStore ? themeStore.lockClockFormat : "HH:mm").indexOf("ap") >= 0
     readonly property bool showSeconds: themeStore ? themeStore.lockShowSeconds : false
-    readonly property string family: themeStore ? themeStore.fontFamily : "JetBrains Mono"
+    readonly property string family: themeStore ? themeStore.fontFamily : Pal.Palette.fontFamily
     readonly property color accent: themeStore ? themeStore.accentColor : Pal.Palette.accent
 
     property date now: new Date()
