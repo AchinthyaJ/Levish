@@ -88,8 +88,8 @@ function blurCommand(on, blurLayers, noBlurLayers, overrideVersion) {
 
     if (useLua) {
         const blurCfg = on
-            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 11, passes = 4, vibrancy = 0.38, vibrancy_darkness = 0.08, contrast = 1.06, brightness = 0.94, noise = 0.011, new_optimizations = true, popups = false } } })'
-            : 'hl.config({ decoration = { blur = { variant = "kawase", size = 7, passes = 4, vibrancy = 0.1696, vibrancy_darkness = 0.0, contrast = 0.8916, brightness = 1.0, noise = 0.0117, popups = false } } })'
+            ? 'hl.config({ decoration = { blur = { enabled = true, variant = "kawase", size = 9, passes = 3, vibrancy = 0.34, vibrancy_darkness = 0.08, contrast = 1.06, brightness = 0.94, noise = 0.011, new_optimizations = true, popups = false } } })'
+            : 'hl.config({ decoration = { blur = { variant = "kawase", size = 7, passes = 3, vibrancy = 0.1696, vibrancy_darkness = 0.0, contrast = 0.8916, brightness = 1.0, noise = 0.0117, popups = false } } })'
         const rules = blurLayers.map(r => on
             ? 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = true, ignore_alpha = 0.02 })'
             : 'hl.layer_rule({ name = "' + r.name + '", match = { namespace = "' + r.ns + '" }, blur = false })'
@@ -102,9 +102,9 @@ function blurCommand(on, blurLayers, noBlurLayers, overrideVersion) {
     const cmds = on
         ? [
             "keyword decoration:blur:enabled true",
-            "keyword decoration:blur:size 11",
-            "keyword decoration:blur:passes 4",
-            "keyword decoration:blur:vibrancy 0.38",
+            "keyword decoration:blur:size 9",
+            "keyword decoration:blur:passes 3",
+            "keyword decoration:blur:vibrancy 0.34",
             "keyword decoration:blur:vibrancy_darkness 0.08",
             "keyword decoration:blur:contrast 1.06",
             "keyword decoration:blur:brightness 0.94",
@@ -114,7 +114,7 @@ function blurCommand(on, blurLayers, noBlurLayers, overrideVersion) {
         ]
         : [
             "keyword decoration:blur:size 7",
-            "keyword decoration:blur:passes 4",
+            "keyword decoration:blur:passes 3",
             "keyword decoration:blur:vibrancy 0.1696",
             "keyword decoration:blur:vibrancy_darkness 0.0",
             "keyword decoration:blur:contrast 0.8916",

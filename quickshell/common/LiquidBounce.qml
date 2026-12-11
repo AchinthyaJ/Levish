@@ -108,14 +108,14 @@ Item {
         origin.y: root.parent ? root.parent.height * 0.5 : 0
         xScale: root.targetX
         yScale: root.targetY
-        Behavior on xScale { enabled: root.motionOn; SpringAnimation { spring: root.springX; damping: root.dampingX; epsilon: 0.0005 } }
-        Behavior on yScale { enabled: root.motionOn; SpringAnimation { spring: root.springY; damping: root.dampingY; epsilon: 0.0005 } }
+        Behavior on xScale { enabled: root.motionOn; SpringAnimation { spring: root.springX; damping: root.dampingX; epsilon: 0.003 } }
+        Behavior on yScale { enabled: root.motionOn; SpringAnimation { spring: root.springY; damping: root.dampingY; epsilon: 0.003 } }
     }
 
     readonly property Translate translateTransform: Translate {
         x: root.targetPullX
         y: root.targetPullY
-        Behavior on x { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping } }
-        Behavior on y { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping } }
+        Behavior on x { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping; epsilon: 0.25 } }
+        Behavior on y { enabled: root.motionOn; SpringAnimation { spring: Theme.springGentle.spring; damping: Theme.springGentle.damping; epsilon: 0.25 } }
     }
 }

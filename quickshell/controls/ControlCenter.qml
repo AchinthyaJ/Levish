@@ -234,9 +234,7 @@ PanelWindow {
             fillet: ccPanel.flt
             radius: Theme.dropRadius
             fillColor: Pal.Palette.glass
-            edgeColor: motion.crestGlow > 0.01
-                ? Qt.rgba(Pal.Palette.ink.r, Pal.Palette.ink.g, Pal.Palette.ink.b, Math.min(0.45, Pal.Palette.glassEdge.a + motion.crestGlow * 0.22))
-                : Pal.Palette.glassEdge
+            edgeColor: Pal.Palette.glassEdge
             morphColor: Pal.Palette.glassMorph
         }
 

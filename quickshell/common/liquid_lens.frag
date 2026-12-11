@@ -24,25 +24,28 @@ layout(std140, binding = 0) uniform buf {
 
 layout(binding = 1) uniform sampler2D source;
 
-float sdRoundRect(vec2 p, vec2 halfSize, float r) {
+float sdRoundRectWithGrad(vec2 p, vec2 halfSize, float r, out vec2 grad) {
     vec2 q = abs(p) - halfSize + vec2(r);
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-}
-
-vec2 sdGrad(vec2 p, vec2 halfSize, float r) {
-    float e = 0.75;
-    float dx = sdRoundRect(p + vec2(e, 0.0), halfSize, r) - sdRoundRect(p - vec2(e, 0.0), halfSize, r);
-    float dy = sdRoundRect(p + vec2(0.0, e), halfSize, r) - sdRoundRect(p - vec2(0.0, e), halfSize, r);
-    vec2 g = vec2(dx, dy);
-    float l = length(g);
-    return l > 0.0001 ? g / l : vec2(0.0);
+    vec2 sgn = vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+    if (q.x > 0.0 && q.y > 0.0) {
+        float l = length(q);
+        grad = l > 0.0001 ? sgn * (q / l) : sgn * 0.70710678;
+        return l - r;
+    }
+    if (q.x > q.y) {
+        grad = vec2(sgn.x, 0.0);
+        return q.x - r;
+    }
+    grad = vec2(0.0, sgn.y);
+    return q.y - r;
 }
 
 void main() {
     vec2 halfSize = size * 0.5;
     float r = min(radius, min(halfSize.x, halfSize.y));
     vec2 p = (qt_TexCoord0 - 0.5) * size;
-    float d = sdRoundRect(p, halfSize, r);
+    vec2 grad;
+    float d = sdRoundRectWithGrad(p, halfSize, r, grad);
     float depth = -d;
 
     float inside = smoothstep(-0.5, 0.65, depth);
@@ -52,21 +55,22 @@ void main() {
     }
 
     // Normal pointing outward near the rim; stronger bend closer to the edge (curved meniscus)
-    vec2 grad = sdGrad(p, halfSize, r);
     float rimFactor = pow(1.0 - smoothstep(0.0, min(halfSize.x, halfSize.y), depth), 1.8);
     vec2 basePx = lensPos + qt_TexCoord0 * size;
     vec2 safeSrc = max(sourceSize, vec2(1.0));
 
     // Radial magnification + rim bending + subtle RGB dispersion
     vec2 bendOffset = -grad * refraction * rimFactor;
-    vec2 uvR = clamp((basePx + bendOffset * (1.0 + dispersion)) / safeSrc, 0.0, 1.0);
     vec2 uvG = clamp((basePx + bendOffset) / safeSrc, 0.0, 1.0);
-    vec2 uvB = clamp((basePx + bendOffset * (1.0 - dispersion)) / safeSrc, 0.0, 1.0);
-
-    vec4 colR = texture(source, uvR);
     vec4 colG = texture(source, uvG);
-    vec4 colB = texture(source, uvB);
-    vec3 refracted = vec3(colR.r, colG.g, colB.b);
+    vec3 refracted;
+    if (dispersion > 0.001) {
+        vec2 uvR = clamp((basePx + bendOffset * (1.0 + dispersion)) / safeSrc, 0.0, 1.0);
+        vec2 uvB = clamp((basePx + bendOffset * (1.0 - dispersion)) / safeSrc, 0.0, 1.0);
+        refracted = vec3(texture(source, uvR).r, colG.g, texture(source, uvB).b);
+    } else {
+        refracted = colG.rgb;
+    }
     float bgAlpha = colG.a;
 
     // Subtle glass body tint (very low so the bent track & fill shine cleanly through)

@@ -12,6 +12,7 @@
 //     range, never wash the surface white.
 import QtQuick
 import "Theme.js" as Theme
+import "." as Pal
 
 ShaderEffect {
     id: root
@@ -26,8 +27,9 @@ ShaderEffect {
     property real sheenStrength: 1.0
     // Controls (buttons, groups) hover-boost; GlassCard stays still under the pointer.
     property bool interactive: true
-    // Continuous light drift; cards at rest only animate when `live` is true.
-    property bool live: true
+    // Continuous light drift is opt-in; keeping it off at rest avoids 60+ FPS idle shader repaints.
+    property bool live: false
+    readonly property bool motionOn: !(Pal.Palette.store && Pal.Palette.store.reducedMotion)
 
     anchors.fill: parent
     visible: active
@@ -38,7 +40,7 @@ ShaderEffect {
     // ── Idle shimmer: the light direction drifts slowly when live. ─────────────────────────────
     property real lightAngle: 3.9  // radians; matches the old fixed top-left direction at rest
     NumberAnimation on lightAngle {
-        running: root.active && root.visible && root.live
+        running: root.active && root.visible && root.live && root.motionOn
         loops: Animation.Infinite
         from: 3.9
         to: 3.9 + 2 * Math.PI
@@ -61,11 +63,13 @@ ShaderEffect {
     transitions: [
         Transition {
             to: "hovered"
-            SpringAnimation { property: "boost"; spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping }
+            enabled: root.motionOn
+            SpringAnimation { property: "boost"; spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping; epsilon: 0.005 }
         },
         Transition {
             from: "hovered"
-            SpringAnimation { property: "boost"; spring: Theme.springGentle.spring; damping: Theme.springGentle.damping }
+            enabled: root.motionOn
+            SpringAnimation { property: "boost"; spring: Theme.springGentle.spring; damping: Theme.springGentle.damping; epsilon: 0.005 }
         }
     ]
 

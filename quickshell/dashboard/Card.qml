@@ -62,7 +62,7 @@ Rectangle {
         ink: Pal.Palette.ink
         interactive: card.hoverable
         hovered: card.hoverable && cardBounce.isHovered
-        live: card.visible
+        live: false
         rimStrength: (card.hoverable && cardBounce.isHovered) ? 1.38 : 1.05
         sheenStrength: (card.hoverable && cardBounce.isHovered) ? 1.48 : 1.05
     }

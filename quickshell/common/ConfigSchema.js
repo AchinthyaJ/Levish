@@ -126,6 +126,7 @@ var schema = {
     "bar.island_gap":       { prop: "islandGap",             kind: "int",   def: 20, min: 0, max: 60 },
     "bar.island_padding":   { prop: "islandPadding",         kind: "int",   def: 10, min: 0, max: 30 },
     "ui.reduced_motion":    { prop: "reducedMotion",        kind: "bool",  def: false },
+    "ui.liquid_warp":       { prop: "liquidWarp",           kind: "bool",  def: true },
     "settings.last_page":   { prop: "settingsLastPage",     kind: "enum",  def: "overview", choices: ["overview", "appearance", "topbar", "dock", "launcher", "wallpaper", "notifications", "osd", "clipboard", "keyboard", "displays", "session", "lock", "about"] }
     }
 

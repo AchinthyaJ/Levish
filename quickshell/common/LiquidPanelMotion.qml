@@ -9,6 +9,7 @@ Item {
     property real collapsedScaleY: 0.14
     property bool fromBottom: false
     property bool motionOn: !(Pal.Palette.store && Pal.Palette.store.reducedMotion)
+    property bool warpOn: motionOn && (!Pal.Palette.store || Pal.Palette.store.liquidWarp !== false)
 
     property real scaleX: open ? 1.0 : collapsedScaleX
     property real scaleY: open ? 1.0 : collapsedScaleY
@@ -21,7 +22,7 @@ Item {
     property real wave: 0.0
     property real warp: 0.0
 
-    readonly property bool warpActive: root.motionOn && Math.abs(root.warp) > 0.002
+    readonly property bool warpActive: root.warpOn && Math.abs(root.warp) > 0.01
 
     state: root.open ? "open" : "closed"
 
@@ -178,8 +179,8 @@ Item {
                         target: root
                         property: "wave"
                         from: 0.0
-                        to: 1.15
-                        duration: 440
+                        to: root.warpOn ? 1.15 : 0.0
+                        duration: root.warpOn ? 380 : 0
                         easing.type: Easing.OutCubic
                     }
                     PropertyAction {
@@ -194,15 +195,15 @@ Item {
                         target: root
                         property: "warp"
                         from: 0.0
-                        to: 1.0
-                        duration: 75
+                        to: root.warpOn ? 1.0 : 0.0
+                        duration: root.warpOn ? 65 : 0
                         easing.type: Easing.OutCubic
                     }
                     NumberAnimation {
                         target: root
                         property: "warp"
                         to: 0.0
-                        duration: 365
+                        duration: root.warpOn ? 300 : 0
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -296,9 +297,9 @@ Item {
                     NumberAnimation {
                         target: root
                         property: "wave"
-                        from: 0.88
+                        from: root.warpOn ? 0.88 : 0.0
                         to: 0.0
-                        duration: 245
+                        duration: root.warpOn ? 220 : 0
                         easing.type: Easing.InCubic
                     }
                 }
@@ -308,15 +309,15 @@ Item {
                         target: root
                         property: "warp"
                         from: 0.0
-                        to: -0.85
-                        duration: 65
+                        to: root.warpOn ? -0.85 : 0.0
+                        duration: root.warpOn ? 60 : 0
                         easing.type: Easing.OutCubic
                     }
                     NumberAnimation {
                         target: root
                         property: "warp"
                         to: 0.0
-                        duration: 180
+                        duration: root.warpOn ? 160 : 0
                         easing.type: Easing.InQuad
                     }
                 }

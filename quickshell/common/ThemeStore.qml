@@ -165,8 +165,9 @@ Item {
     property bool lockHideUserDetails: false
     property bool lockDisableWidgets: false
 
-    // Shell-wide reduced motion, and the Settings page to open on start.
+    // Shell-wide reduced motion, liquid panel warp, and the Settings page to open on start.
     property bool reducedMotion: false
+    property bool liquidWarp: true
     // Text scale. Read when text is created, so a change is complete after a shell restart.
     property real fontScale: 1.0
     onFontScaleChanged: Theme.fontScale = fontScale

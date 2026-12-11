@@ -15,7 +15,7 @@ Flickable {
     ScrollBar.vertical: PageScrollBar { accent: page.themeStore.accentColor }
     property string wallMsg: ""
     property string keywords: "appearance accent colour color theme opacity glass liquid dock transparency hex corner radius rounded"
-    readonly property var resetPaths: ["theme.accent", "theme.surface_style", "theme.opacity", "dock.opacity", "theme.radius", "theme.border", "theme.font_scale", "theme.font_family", "ui.reduced_motion",
+    readonly property var resetPaths: ["theme.accent", "theme.surface_style", "theme.opacity", "dock.opacity", "theme.radius", "theme.border", "theme.font_scale", "theme.font_family", "ui.reduced_motion", "ui.liquid_warp",
         "palette.window", "palette.sidebar", "palette.bar", "palette.dock", "palette.text", "palette.text_secondary", "palette.muted", "palette.ink", "palette.icon_tile", "palette.ok", "palette.warning", "palette.danger", "palette.card", "palette.card_edge"]
     readonly property color accent: themeStore.accentColor
     readonly property var swatches: [
@@ -326,6 +326,12 @@ Flickable {
 
         SettingsCard {
             title: "Motion"
+            SettingsRow {
+                label: "Panel warp effect"
+                hint: "Sweeps a refractive ripple across panels as they open or close. Turn off on older CPUs to reduce animation load."
+                SettingsToggle { accent: page.accent; checked: page.themeStore.liquidWarp
+                    onToggled: (v) => page.themeStore.set("ui.liquid_warp", v) }
+            }
             SettingsRow {
                 label: "Reduced motion"
                 hint: "Turns off the short transitions in the shell and Settings. Changes apply in full after the shell restarts."

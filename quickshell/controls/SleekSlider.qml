@@ -41,16 +41,45 @@ ColumnLayout {
 
     property real _dragVal: value
     property int _lastSent: -1
+    property int _pendingSend: -1
     property real _velStretch: 0
     property real _prevDragX: 0
     property double _prevDragTime: 0
     readonly property bool _lockingLocal: ma.pressed || settleTimer.running
     readonly property bool isHovered: ma.containsMouse || ma.pressed
+    readonly property bool motionOn: !(Pal.Palette.store && Pal.Palette.store.reducedMotion)
     readonly property real shownVal: _lockingLocal ? _dragVal : value
     readonly property real frac: Math.max(0, Math.min(1, (shownVal - lo) / Math.max(1, 100 - lo)))
 
+    function _refreshLensSource() {
+        if (thumb.glassy && trackScene.width > 0 && trackScene.height > 0) {
+            trackSource.scheduleUpdate()
+        }
+    }
+
+    // Flushes the latest dragged-to value out through the `moved` signal. The backend
+    // command behind `moved` (e.g. a slider-driven volume/brightness write) is far more
+    // expensive than a plain property change, so this only runs from the throttle timer
+    // below (plus press/release for instant feedback) rather than on every single
+    // pointer-move event — that per-pixel firing was the CPU spike from dragging this slider.
+    function _flushSend() {
+        if (s._pendingSend !== -1 && s._pendingSend !== s._lastSent) {
+            s._lastSent = s._pendingSend
+            s.moved(s._lastSent)
+        }
+    }
+
+    Timer {
+        id: sendThrottle
+        interval: 120
+        repeat: true
+        running: ma.pressed
+        onTriggered: s._flushSend()
+    }
+
     Behavior on _velStretch {
-        SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping }
+        enabled: s.motionOn
+        SpringAnimation { spring: Theme.springSnappy.spring; damping: Theme.springSnappy.damping; epsilon: 0.004 }
     }
 
     Timer {
@@ -140,10 +169,12 @@ ColumnLayout {
                 }
             }
 
-            // Track scene captured by ShaderEffectSource so the held lens actually refracts it
+            // Track scene captured by ShaderEffectSource on demand (live: false) so the lens refracts without idle FBO churn
             Item {
                 id: trackScene
                 anchors.fill: parent
+                onWidthChanged: s._refreshLensSource()
+                onHeightChanged: s._refreshLensSource()
 
                 // Track capsule
                 Rectangle {
@@ -159,13 +190,16 @@ ColumnLayout {
                         : (Pal.Palette.liquidGlass ? Pal.Palette.controlFill : Pal.Palette.track)
                     border.color: trackWrap.activeFocus ? s.fillColor : ((ma.containsMouse || ma.pressed) ? Qt.rgba(1, 1, 1, 0.28) : Pal.Palette.controlEdge)
                     border.width: trackWrap.activeFocus ? 1.5 : (Pal.Palette.liquidGlass ? 0.75 : 1)
-                    Behavior on color { ColorAnimation { duration: Theme.dur(140) } }
-                    Behavior on border.color { ColorAnimation { duration: Theme.dur(140) } }
+                    Behavior on color { enabled: s.motionOn; ColorAnimation { duration: Theme.dur(140) } }
+                    Behavior on border.color { enabled: s.motionOn; ColorAnimation { duration: Theme.dur(140) } }
+                    onColorChanged: s._refreshLensSource()
+                    onWidthChanged: s._refreshLensSource()
 
                     // Track center of thumb (inside [restThumbW/2 .. width - restThumbW/2])
                     readonly property real pad: s.restThumbW / 2
                     readonly property real span: Math.max(1, width - s.restThumbW)
                     readonly property real thumbCenter: pad + span * s.frac
+                    onThumbCenterChanged: s._refreshLensSource()
 
                     // Coloured fill beneath the lens
                     Rectangle {
@@ -176,7 +210,9 @@ ColumnLayout {
                         color: (s.muted && !s._lockingLocal)
                             ? Qt.rgba(Pal.Palette.muted.r, Pal.Palette.muted.g, Pal.Palette.muted.b, 0.42)
                             : (ma.containsMouse || ma.pressed ? Qt.lighter(s.fillColor, 1.06) : s.fillColor)
-                        Behavior on color { ColorAnimation { duration: Theme.dur(120) } }
+                        Behavior on color { enabled: s.motionOn; ColorAnimation { duration: Theme.dur(120) } }
+                        onColorChanged: s._refreshLensSource()
+                        onWidthChanged: s._refreshLensSource()
                     }
                 }
             }
@@ -184,8 +220,9 @@ ColumnLayout {
             ShaderEffectSource {
                 id: trackSource
                 sourceItem: trackScene
-                live: thumb.glassy
+                live: false
                 hideSource: false
+                textureSize: Qt.size(Math.max(1, Math.round(trackScene.width)), Math.max(1, Math.round(trackScene.height)))
                 visible: false
             }
 
@@ -196,6 +233,7 @@ ColumnLayout {
                 readonly property bool glassy: isHeld || s.restFrost < 0.5
                 readonly property real targetW: isHeld ? s.heldThumbW : s.restThumbW
                 readonly property real targetH: isHeld ? s.heldThumbH : s.restThumbH
+                onGlassyChanged: if (glassy) s._refreshLensSource()
 
                 width: targetW
                 height: targetH
@@ -203,8 +241,8 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 x: Math.max(-4, Math.min(track.width - width + 4, track.thumbCenter - width / 2))
 
-                Behavior on width { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
-                Behavior on height { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
+                Behavior on width { enabled: s.motionOn; SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping; epsilon: 0.25 } }
+                Behavior on height { enabled: s.motionOn; SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping; epsilon: 0.25 } }
 
                 // Solid off-white pill at rest; transparent container when refractive lens is active
                 color: glassy ? "transparent" : Pal.Palette.text
@@ -213,8 +251,8 @@ ColumnLayout {
                 border.color: Qt.rgba(0, 0, 0, 0.14)
 
                 // Velocity squash & stretch while dragging + liquidy hover bounce
-                property real hoverLift: (!thumb.isHeld && ma.containsMouse) ? 1.15 : 1.0
-                Behavior on hoverLift { SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping } }
+                property real hoverLift: (!thumb.isHeld && ma.containsMouse && s.motionOn) ? 1.15 : 1.0
+                Behavior on hoverLift { enabled: s.motionOn; SpringAnimation { spring: Theme.springInteractive.spring; damping: Theme.springInteractive.damping; epsilon: 0.004 } }
 
                 transform: Scale {
                     origin.x: thumb.width / 2
@@ -252,11 +290,7 @@ ColumnLayout {
                     const p = Math.max(0, Math.min(1, (mx - pad) / span))
                     const exactVal = s.lo + p * (100 - s.lo)
                     s._dragVal = exactVal
-                    const rounded = Math.round(exactVal)
-                    if (rounded !== s._lastSent) {
-                        s._lastSent = rounded
-                        s.moved(rounded)
-                    }
+                    s._pendingSend = Math.round(exactVal)
                 }
 
                 onPressed: (m) => {
@@ -267,22 +301,26 @@ ColumnLayout {
                     s._prevDragTime = Date.now()
                     s._velStretch = 0
                     emitAt(m.x)
+                    s._flushSend()
                 }
 
                 onPositionChanged: (m) => {
                     if (!pressed) return
                     const now = Date.now()
-                    const dt = Math.max(8, now - s._prevDragTime)
-                    const vx = (m.x - s._prevDragX) / dt
-                    s._prevDragX = m.x
-                    s._prevDragTime = now
-                    s._velStretch = Math.min(0.22, Math.abs(vx) * 0.14)
-                    stretchDecayTimer.restart()
+                    const dt = now - s._prevDragTime
+                    if (s.motionOn && dt >= 16) {
+                        const vx = (m.x - s._prevDragX) / dt
+                        s._prevDragX = m.x
+                        s._prevDragTime = now
+                        s._velStretch = Math.min(0.22, Math.abs(vx) * 0.14)
+                        stretchDecayTimer.restart()
+                    }
                     emitAt(m.x)
                 }
 
                 onReleased: (m) => {
                     emitAt(m.x)
+                    s._flushSend()
                     s._velStretch = 0
                     stretchDecayTimer.stop()
                     settleTimer.restart()

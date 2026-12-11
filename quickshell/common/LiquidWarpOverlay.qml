@@ -21,6 +21,8 @@ Item {
         sourceItem: root.sourceItem
         live: root.visible
         hideSource: root.visible
+        // Transient warp distortion does not need full HiDPI FBO fill; 0.65x cuts fragment & FBO bandwidth by ~58%.
+        textureSize: Qt.size(Math.max(1, Math.round(root.width * 0.65)), Math.max(1, Math.round(root.height * 0.65)))
         smooth: true
         visible: false
     }

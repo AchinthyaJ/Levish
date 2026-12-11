@@ -149,6 +149,9 @@ Make sure `~/.local/bin` is on your `PATH` (or run `~/.local/share/levish/script
 ### Option 2: by hand
 
 Install the packages in [Requirements](#requirements), then clone the repository and run `./scripts/launch.sh`.
+For the exact, copy-pasteable commands per distribution (including building Quickshell from source
+on Debian/Ubuntu and wiring up Hyprland keybinds without the installer), see
+[docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ### After a Qt update
 
@@ -338,7 +341,7 @@ quickshell/     QML shell: shell.qml (entry point), bar/, dock/, launcher/, isla
 config/         config.json (settings) and pinned-apps.json
 scripts/        launch, stop, reload, dev, levish-ipc, lock-screen helper scripts
 tests/          Python and Node.js unit tests
-docs/           Configuration reference and the development feature audit
+docs/           Installation guide, configuration reference and the development feature audit
 screenshots/    Images used in this README
 install.sh      Installer for Arch and Ubuntu/Debian systems
 LICENSE         MIT license
@@ -357,6 +360,7 @@ python3 -m unittest discover -s tests -p "test_*.py"
 ## Documentation
 
 - [CHANGELOG.md](CHANGELOG.md): what changed in each release
+- [docs/INSTALLATION.md](docs/INSTALLATION.md): step-by-step manual install for Arch-based and Debian-based systems
 - [docs/CONFIGURATION.md](docs/CONFIGURATION.md): every setting, its type, default and range
 - [docs/FEATURE_AUDIT.md](docs/FEATURE_AUDIT.md): the development audit and progress log, including what is verified and what is not
 
